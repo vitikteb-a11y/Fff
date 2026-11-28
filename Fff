@@ -1,0 +1,2487 @@
+-- VEXONA VISUALS v9.0 (MM2 Audio/Visuals + Shitaro Cosmetics + Shoot HUD)
+-- 100% Pure Client Visuals | 60 FPS Safe | Zero Broken Glyphs
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local Stats = game:GetService("Stats")
+local StarterGui = game:GetService("StarterGui")
+local SoundService = game:GetService("SoundService")
+local HttpService = game:GetService("HttpService")
+local VirtualUser = game:GetService("VirtualUser")
+
+local function notify(title, msg)
+	pcall(function()
+		StarterGui:SetCore("SendNotification", { Title = title, Text = msg, Duration = 4 })
+	end)
+end
+
+local function playSound(id, vol, pitch)
+	pcall(function()
+		local s = Instance.new("Sound")
+		s.SoundId = id
+		s.Volume = vol or 0.4
+		s.PlaybackSpeed = pitch or 1
+		s.Parent = SoundService
+		s:Play()
+		s.Ended:Connect(function() s:Destroy() end)
+		task.delay(4, function() if s and s.Parent then s:Destroy() end end)
+	end)
+end
+
+local okMain, errMain = xpcall(function()
+	local LP = Players.LocalPlayer
+	local Mouse = LP:GetMouse()
+	local function getCam() return workspace.CurrentCamera end
+	local Cam = getCam() or workspace:WaitForChild("Camera")
+
+	-- Clean previous session
+	pcall(function() RunService:UnbindFromRenderStep("VexonaStretchRes") end)
+	if Cam:FindFirstChild("Vexona_3D") then Cam.Vexona_3D:Destroy() end
+	local VFolder = Instance.new("Folder")
+	VFolder.Name = "Vexona_3D"
+	VFolder.Parent = Cam
+
+	local Conns = {}
+	local function addConn(c) table.insert(Conns, c) return c end
+
+	local CFG = {
+		CONFIG_FILE = "VEXONA_v9_Config.json",
+		ASSETS = {
+			ConeMesh   = "rbxassetid://1033714",
+			KorbloxM   = "rbxassetid://101851696",
+			KorbloxT   = "rbxassetid://101851582",
+			MagicRune  = "rbxassetid://296874871",
+			GlowOrb    = "rbxassetid://5860841663",
+			StarSpark  = "rbxassetid://5857851812",
+		},
+		SKYBOXES = {
+			Nebula = {
+				Bk = "rbxassetid://159454299", Dn = "rbxassetid://159454296",
+				Ft = "rbxassetid://159454293", Lf = "rbxassetid://159454286",
+				Rt = "rbxassetid://159454300", Up = "rbxassetid://159454288",
+			},
+			PinkAnime = {
+				Bk = "rbxassetid://271042516", Dn = "rbxassetid://271077243",
+				Ft = "rbxassetid://271042556", Lf = "rbxassetid://271042310",
+				Rt = "rbxassetid://271042467", Up = "rbxassetid://271077958",
+			},
+			NightGalaxy = {
+				Bk = "rbxassetid://12064107", Dn = "rbxassetid://12064152",
+				Ft = "rbxassetid://12064121", Lf = "rbxassetid://12064115",
+				Rt = "rbxassetid://12064131", Up = "rbxassetid://12064131",
+			},
+			WhiteStorm = {
+				Bk = "rbxassetid://570557514", Dn = "rbxassetid://570557775",
+				Ft = "rbxassetid://570557559", Lf = "rbxassetid://570557620",
+				Rt = "rbxassetid://570557672", Up = "rbxassetid://570557727",
+			},
+		},
+		Themes = {
+			{ "Ice Blue",   Color3.fromRGB(95, 190, 255)  },
+			{ "Violet",     Color3.fromRGB(168, 88, 255)  },
+			{ "Crimson",    Color3.fromRGB(255, 62, 92)   },
+			{ "Pure White", Color3.fromRGB(238, 245, 255) },
+			{ "Sakura",     Color3.fromRGB(255, 105, 210) },
+			{ "Gold",       Color3.fromRGB(255, 208, 72)  },
+			{ "Mint",       Color3.fromRGB(68, 255, 182)  },
+			{ "Cyan",       Color3.fromRGB(45, 232, 255)  },
+		},
+		FeetStyles = {
+			"Pentagram", "Thin Laser", "Double Pulse",
+			"Magic Rune", "Cyber Radar", "Orbit Spheres", "Ground Vortex"
+		},
+		JumpStyles = {
+			"Yandero Seal", "Lightning Strike", "Ice Shatter", "Cyber Glitch",
+			"Portal Vortex", "Shockwave Dome", "Double Helix", "Blood Pentagram",
+			"Sakura Burst", "Sacred Mandala"
+		},
+		PetStyles = {
+			"Wire Crystal", "Wire Cube", "Saturn Orb",
+			"Mini Ghost", "Mini Angel", "Twin Wisps"
+		},
+		CursorStyles = {
+			"Vexona Pro", "Assensia Star", "Eclipse Arc", "Katana Slash",
+			"Pentagram", "Sniper Scope", "Cyber Pulse",
+			"Angel Wings", "Hollow Heart", "Tri-Force", "Orbital 3-Dot"
+		},
+		SkyPresets = {
+			"Стандарт", "Yandero Horizon", "Cyber Sunset", "Purple Nebula",
+			"Pink Anime", "Night Galaxy", "Emerald Aurora", "Blood Moon",
+			"Golden Heaven", "White Storm", "Assensia Dark", "Void Eclipse"
+		},
+		CloneStyles = { "Neon Silhouette", "Holo Glass", "Ghost Pulse" },
+		HudPos = { "Сверху", "Слева", "Справа" },
+		ShootSounds = {
+			{ "Cyber Laser",  "rbxassetid://130768299", 0.45, 1.15 },
+			{ "Heavy Sniper", "rbxassetid://160432334", 0.50, 0.92 },
+			{ "Crystal Bell", "rbxassetid://6026984224", 0.48, 1.35 },
+			{ "Anime Slash",  "rbxassetid://9119713951", 0.48, 1.10 },
+			{ "Void Bass",    "rbxassetid://4590662766", 0.55, 0.72 },
+			{ "Retro 8-Bit",  "rbxassetid://138081500", 0.42, 1.25 },
+		},
+		KillSounds = {
+			{ "Crystal Bell", "rbxassetid://4590662766", 0.55, 1.25 },
+			{ "Cyber Chime",  "rbxassetid://6026984224", 0.55, 1.40 },
+			{ "Deep Impact",  "rbxassetid://160432334", 0.50, 0.75 },
+			{ "Anime Ding",   "rbxassetid://6895079853", 0.55, 1.55 },
+			{ "Retro Coin",   "rbxassetid://138081500", 0.48, 1.45 },
+		},
+	}
+
+	-- Global State
+	local S = {
+		-- Distinct 3D Models (14 radically different designs!)
+		YanderoVortex = false, AngelWings = false, DemonWings = false,
+		MechaPods = false, BlackHole = false, KitsuneTails = false,
+		Orrery = false, SwordOrbit = false, Grimoire = false,
+		TwinDragons = false, ChinaHat = false, HoloCrown = false,
+		EnergyScythe = false, WireHorns = false,
+		-- Animations (Client cosmetic body/motion flair)
+		AnimLean = false, AnimJumpFlip = false, AnimHoverBob = false,
+		-- Self
+		Korblox = false, Headless = false, SelfChams = false,
+		CloudAura = false, Outline = false, Ghosts = false, CloneStyleIdx = 1,
+		NeonEyes = false,
+		-- Feet & Jump (10 distinct animated styles)
+		FeetAura = false, FeetStyleIdx = 1, FeetSize = 2.5, FeetSpeed = 1.2,
+		JumpVFX = true, JumpStyleIdx = 1, JumpArc = true, LandWave = false,
+		Footprints = false,
+		-- Pets & FX
+		Pet = false, PetStyleIdx = 1, Saturn3D = false,
+		Trail = false, Swirl = false, StepSparks = false,
+		-- MM2 Pure Cosmetics & Audio
+		MM2_DualKnife = false, MM2_BladeEdge = false, MM2_HandGlow = false,
+		MM2_ToolChams = false, MM2_KnifeOrbit = false, MM2_EquipBurst = false,
+		MM2_FlyAura = false, MM2_SlashBurst = false, MM2_GunGlow = false,
+		MM2_GunTracer = false, MM2_ImpactFX = false, MM2_Hitmarker = false,
+		MM2_ShootBtn = false, MM2_ShootSFX = false, ShootSfxIdx = 1,
+		MM2_KillSFX = false, KillSfxIdx = 1, MM2_PixelDeath = false,
+		MM2_CoinGlow = false, BodySparks = false, AntiAFK = true, UnlockZoom = false,
+		-- World & Sky (12 themes + live sky animations!)
+		SkyIdx = 1, Constellations = false, Aurora = false,
+		Meteors = false, SkyEclipse = false, Snow = false,
+		NoBloom = false, FogGlow = false, Fullbright = false,
+		CustomTime = false, TimeHour = 0, FPSBoost = false,
+		-- Cursor & Camera
+		Cursor = false, CursorStyleIdx = 1, CursorSpin = false,
+		CursorDynamic = true, CursorCenter = true, CursorSize = 24,
+		FOV = 70, SprintFOV = false, Stretch = false, StretchVal = 0.72,
+		MotionBlur = false,
+		-- HUD & Theme
+		TopHUD = true, CompactHUD = false, HudPosIdx = 1,
+		WaveGraph = true, ArrayList = false, SpeedBar = false,
+		StartupSFX = true, ClickSFX = false,
+		ThemeIdx = 1, RGB = false, Unloaded = false,
+	}
+
+	local OrigL = {
+		ClockTime = Lighting.ClockTime, Ambient = Lighting.Ambient,
+		OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness,
+		FogColor = Lighting.FogColor, FogStart = Lighting.FogStart,
+		FogEnd = Lighting.FogEnd, GlobalShadows = Lighting.GlobalShadows,
+		FOV = Cam.FieldOfView, MouseIcon = Mouse.Icon,
+		MaxZoom = LP.CameraMaxZoomDistance,
+	}
+	S.FOV = math.clamp(math.floor(OrigL.FOV + 0.5), 50, 120)
+
+	local function getCol(t)
+		if S.RGB then return Color3.fromHSV(((t or tick()) * 0.16) % 1, 0.78, 1) end
+		return CFG.Themes[S.ThemeIdx][2]
+	end
+
+	local function clickSound(pitch)
+		if S.ClickSFX then playSound("rbxassetid://6895079853", 0.18, pitch or 1.2) end
+	end
+
+	local function mirrorCF(cf)
+		local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = cf:GetComponents()
+		return CFrame.new(-x, y, z, r00, -r01, -r02, -r10, r11, r12, -r20, r21, r22)
+	end
+
+	local function mkPart(sz, mat, tr, parent)
+		local p = Instance.new("Part")
+		p.Size = sz or Vector3.new(1, 1, 1)
+		p.Material = mat or Enum.Material.Neon
+		p.Transparency = tr or 0
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow, p.Massless = true, false, false, false, false, true
+		p.Parent = parent or VFolder
+		return p
+	end
+
+	local function mkMesh(part, meshId, scale, texId)
+		local m = Instance.new("SpecialMesh", part)
+		m.MeshType = Enum.MeshType.FileMesh
+		m.MeshId = meshId
+		m.Scale = scale or Vector3.new(1, 1, 1)
+		if texId then m.TextureId = texId end
+		return m
+	end
+
+	local function mkWeld(sz, mat, tr, target, c0, parent, name)
+		local p = Instance.new("Part")
+		p.Name = name or "Vexona_W"
+		p.Size = sz
+		p.Material = mat or Enum.Material.Neon
+		p.Transparency = tr or 0
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow, p.Massless = false, false, false, false, false, true
+		p.CFrame = target.CFrame * c0
+		p.Parent = parent
+		local w = Instance.new("Weld", p)
+		w.Part0, w.Part1, w.C0 = target, p, c0
+		return p, w
+	end
+
+	-- ==========================================
+	-- GEOMETRY & BEAM ENGINE
+	-- ==========================================
+	local function mkBeamRing(radius, width, glowWidth, col, parent)
+		local p = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, parent)
+		local a0, a1 = Instance.new("Attachment", p), Instance.new("Attachment", p)
+		a0.CFrame = CFrame.new(-radius, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0)
+		a1.CFrame = CFrame.new(radius, 0, 0) * CFrame.Angles(0, math.pi / 2, 0)
+		local k = radius * 1.333333
+		local function addArc(sign, w, tr, c)
+			local b = Instance.new("Beam", p)
+			b.Attachment0, b.Attachment1 = a0, a1
+			b.CurveSize0, b.CurveSize1 = sign * k, sign * k
+			b.Segments, b.FaceCamera, b.LightEmission, b.LightInfluence = 32, true, 0.85, 0
+			b.Width0, b.Width1 = w, w
+			b.Color, b.Transparency = ColorSequence.new(c), NumberSequence.new(tr)
+			return b
+		end
+		local c1 = addArc(1, width, 0.06, col:Lerp(Color3.new(1, 1, 1), 0.45))
+		local c2 = addArc(-1, width, 0.06, col:Lerp(Color3.new(1, 1, 1), 0.45))
+		local g1, g2
+		if glowWidth and glowWidth > 0 then
+			g1 = addArc(1, glowWidth, 0.65, col)
+			g2 = addArc(-1, glowWidth, 0.65, col)
+		end
+		local obj = { P = p }
+		function obj:SetRadius(r)
+			local nk = r * 1.333333
+			a0.Position, a1.Position = Vector3.new(-r, 0, 0), Vector3.new(r, 0, 0)
+			c1.CurveSize0, c1.CurveSize1 = nk, nk
+			c2.CurveSize0, c2.CurveSize1 = -nk, -nk
+			if g1 then g1.CurveSize0, g1.CurveSize1 = nk, nk; g2.CurveSize0, g2.CurveSize1 = -nk, -nk end
+		end
+		function obj:SetColor(c)
+			local cc, gc = ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.45)), ColorSequence.new(c)
+			c1.Color, c2.Color = cc, cc
+			if g1 then g1.Color, g2.Color = gc, gc end
+		end
+		function obj:SetTransparency(tr)
+			local tc, tg = NumberSequence.new(math.clamp(tr, 0, 1)), NumberSequence.new(math.clamp(0.6 + tr * 0.4, 0, 1))
+			c1.Transparency, c2.Transparency = tc, tc
+			if g1 then g1.Transparency, g2.Transparency = tg, tg end
+		end
+		return obj
+	end
+
+	local function mkWireframe(verts, edges, width, col, parent, addGlow)
+		local root = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, parent)
+		local atts = {}
+		for i, v in ipairs(verts) do local a = Instance.new("Attachment", root); a.Position = v; atts[i] = a end
+		local coreB, glowB = {}, {}
+		for _, e in ipairs(edges) do
+			local b = Instance.new("Beam", root)
+			b.Attachment0, b.Attachment1 = atts[e[1]], atts[e[2]]
+			b.Width0, b.Width1, b.FaceCamera, b.LightEmission, b.LightInfluence = width, width, true, 0.9, 0
+			b.Color, b.Transparency = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.5)), NumberSequence.new(0.05)
+			table.insert(coreB, b)
+			if addGlow then
+				local g = Instance.new("Beam", root)
+				g.Attachment0, g.Attachment1 = atts[e[1]], atts[e[2]]
+				g.Width0, g.Width1, g.FaceCamera, g.LightEmission, g.LightInfluence = width * 2.8, width * 2.8, true, 0.85, 0
+				g.Color, g.Transparency = ColorSequence.new(col), NumberSequence.new(0.68)
+				table.insert(glowB, g)
+			end
+		end
+		local obj = { P = root, Atts = atts }
+		function obj:SetColor(c, coreOvr)
+			local cs, gs = ColorSequence.new(coreOvr or c:Lerp(Color3.new(1, 1, 1), 0.5)), ColorSequence.new(c)
+			for i = 1, #coreB do coreB[i].Color = cs end
+			for i = 1, #glowB do glowB[i].Color = gs end
+		end
+		function obj:SetTransparency(tr)
+			local tc, tg = NumberSequence.new(math.clamp(tr, 0, 1)), NumberSequence.new(math.clamp(0.65 + tr * 0.35, 0, 1))
+			for i = 1, #coreB do coreB[i].Transparency = tc end
+			for i = 1, #glowB do glowB[i].Transparency = tg end
+		end
+		return obj
+	end
+
+	local function mkWireOctahedron(r, h, w, col, parent)
+		local verts = { Vector3.new(0,h,0), Vector3.new(0,-h,0), Vector3.new(r,0,0), Vector3.new(0,0,r), Vector3.new(-r,0,0), Vector3.new(0,0,-r) }
+		local edges = { {1,3},{1,4},{1,5},{1,6}, {2,3},{2,4},{2,5},{2,6}, {3,4},{4,5},{5,6},{6,3} }
+		return mkWireframe(verts, edges, w, col, parent, true)
+	end
+
+	local function mkWireCube(s, w, col, parent)
+		local verts = { Vector3.new(-s,-s,-s), Vector3.new(s,-s,-s), Vector3.new(s,-s,s), Vector3.new(-s,-s,s), Vector3.new(-s,s,-s), Vector3.new(s,s,-s), Vector3.new(s,s,s), Vector3.new(-s,s,s) }
+		local edges = { {1,2},{2,3},{3,4},{4,1}, {5,6},{6,7},{7,8},{8,5}, {1,5},{2,6},{3,7},{4,8} }
+		return mkWireframe(verts, edges, w, col, parent, true)
+	end
+
+	local function mkPentagram(radius, starW, ringW, col, parent, doubleRing)
+		local root = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, parent)
+		local atts = {}
+		for i = 1, 5 do local ang = ((i - 1) / 5) * math.pi * 2 - math.pi / 2; local a = Instance.new("Attachment", root); a.Position = Vector3.new(math.cos(ang) * radius, 0, math.sin(ang) * radius); atts[i] = a end
+		local coreB, glowB = {}, {}
+		for _, pair in ipairs({ {1,3}, {3,5}, {5,2}, {2,4}, {4,1} }) do
+			local b = Instance.new("Beam", root); b.Attachment0, b.Attachment1 = atts[pair[1]], atts[pair[2]]
+			b.Width0, b.Width1, b.FaceCamera, b.LightEmission, b.LightInfluence = starW, starW, true, 0.85, 0
+			b.Color, b.Transparency = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.45)), NumberSequence.new(0.06); table.insert(coreB, b)
+			local g = Instance.new("Beam", root); g.Attachment0, g.Attachment1 = atts[pair[1]], atts[pair[2]]
+			g.Width0, g.Width1, g.FaceCamera, g.LightEmission, g.LightInfluence = starW * 3, starW * 3, true, 0.85, 0
+			g.Color, g.Transparency = ColorSequence.new(col), NumberSequence.new(0.66); table.insert(glowB, g)
+		end
+		local rOuter = mkBeamRing(radius, ringW, ringW * 2.6, col, root)
+		local rExtra = doubleRing and mkBeamRing(radius * 1.13, ringW * 0.65, ringW * 1.6, col, root) or nil
+		local obj = { P = root }
+		function obj:SetCFrame(cf) root.CFrame = cf; rOuter.P.CFrame = cf; if rExtra then rExtra.P.CFrame = cf end end
+		function obj:SetRadius(r)
+			for i = 1, 5 do local ang = ((i - 1) / 5) * math.pi * 2 - math.pi / 2; atts[i].Position = Vector3.new(math.cos(ang) * r, 0, math.sin(ang) * r) end
+			rOuter:SetRadius(r); if rExtra then rExtra:SetRadius(r * 1.13) end
+		end
+		function obj:SetColor(c, coreOvr)
+			local cs, gs = ColorSequence.new(coreOvr or c:Lerp(Color3.new(1, 1, 1), 0.45)), ColorSequence.new(c)
+			for i = 1, #coreB do coreB[i].Color = cs; glowB[i].Color = gs end
+			rOuter:SetColor(c); if rExtra then rExtra:SetColor(coreOvr or c) end
+		end
+		function obj:SetTransparency(tr)
+			local tc, tg = NumberSequence.new(math.clamp(tr, 0, 1)), NumberSequence.new(math.clamp(0.62 + tr * 0.38, 0, 1))
+			for i = 1, #coreB do coreB[i].Transparency = tc; glowB[i].Transparency = tg end
+			rOuter:SetTransparency(tr); if rExtra then rExtra:SetTransparency(math.clamp(tr + 0.12, 0, 1)) end
+		end
+		return obj
+	end
+
+	local function mkHexagram(radius, starW, ringW, col, parent)
+		local root = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, parent)
+		local atts = {}
+		for i = 1, 6 do local a = ((i - 1) / 6) * math.pi * 2; local att = Instance.new("Attachment", root); att.Position = Vector3.new(math.cos(a) * radius, 0, math.sin(a) * radius); atts[i] = att end
+		local beams = {}
+		for _, pr in ipairs({ {1,3},{3,5},{5,1}, {2,4},{4,6},{6,2} }) do
+			local b = Instance.new("Beam", root); b.Attachment0, b.Attachment1 = atts[pr[1]], atts[pr[2]]
+			b.Width0, b.Width1, b.FaceCamera, b.LightEmission, b.LightInfluence = starW, starW, true, 0.88, 0
+			b.Color, b.Transparency = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.45)), NumberSequence.new(0.06); table.insert(beams, b)
+		end
+		local r1, r2 = mkBeamRing(radius, ringW, ringW * 2.5, col, root), mkBeamRing(radius * 0.52, ringW * 0.7, ringW * 1.6, col, root)
+		local obj = { P = root }
+		function obj:SetCFrame(cf) root.CFrame = cf; r1.P.CFrame = cf; r2.P.CFrame = cf end
+		function obj:SetRadius(r)
+			for i = 1, 6 do local a = ((i - 1) / 6) * math.pi * 2; atts[i].Position = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r) end
+			r1:SetRadius(r); r2:SetRadius(r * 0.52)
+		end
+		function obj:SetColor(c) local cs = ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.45)); for _, b in ipairs(beams) do b.Color = cs end; r1:SetColor(c); r2:SetColor(c) end
+		function obj:SetTransparency(tr) local tc = NumberSequence.new(math.clamp(tr, 0, 1)); for _, b in ipairs(beams) do b.Transparency = tc end; r1:SetTransparency(tr); r2:SetTransparency(tr) end
+		return obj
+	end
+
+	local function mkCurvedWingHalf(side, scale, col, parent)
+		local root = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, parent)
+		local plumes = {}
+		local specs = {
+			{ p0 = Vector3.new(0, 0.38, 0),  p1 = Vector3.new(side * 3.4, 2.0, 0.72), c0 = 1.6, c1 = 0.75, w0 = 0.34, w1 = 0.03 },
+			{ p0 = Vector3.new(0, 0.24, 0),  p1 = Vector3.new(side * 3.7, 1.1, 0.78), c0 = 1.7, c1 = 0.65, w0 = 0.38, w1 = 0.04 },
+			{ p0 = Vector3.new(0, 0.08, 0),  p1 = Vector3.new(side * 3.3, 0.2, 0.72), c0 = 1.5, c1 = 0.55, w0 = 0.36, w1 = 0.04 },
+			{ p0 = Vector3.new(0, -0.08, 0), p1 = Vector3.new(side * 2.7, -0.6, 0.62),c0 = 1.25,c1 = 0.45, w0 = 0.32, w1 = 0.03 },
+			{ p0 = Vector3.new(0, -0.22, 0), p1 = Vector3.new(side * 2.05,-1.25,0.52),c0 = 1.0, c1 = 0.35, w0 = 0.27, w1 = 0.03 },
+			{ p0 = Vector3.new(0, -0.34, 0), p1 = Vector3.new(side * 1.4, -1.75,0.42),c0 = 0.8, c1 = 0.25, w0 = 0.22, w1 = 0.02 },
+		}
+		for i, ft in ipairs(specs) do
+			local a0, a1 = Instance.new("Attachment", root), Instance.new("Attachment", root)
+			local bp0, bp1 = ft.p0 * scale, ft.p1 * scale
+			a0.CFrame = CFrame.new(bp0) * CFrame.Angles(0, 0, side * 0.45)
+			a1.CFrame = CFrame.new(bp1) * CFrame.Angles(0, 0, side * -0.55)
+			local b = Instance.new("Beam", root); b.Attachment0, b.Attachment1, b.CurveSize0, b.CurveSize1 = a0, a1, ft.c0 * scale, ft.c1 * scale
+			b.Segments, b.FaceCamera, b.LightEmission, b.LightInfluence, b.Width0, b.Width1 = 18, true, 0.88, 0, ft.w0 * scale, ft.w1 * scale
+			b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.25, 0.1), NumberSequenceKeypoint.new(0.85, 0.22), NumberSequenceKeypoint.new(1, 1) })
+			local g = Instance.new("Beam", root); g.Attachment0, g.Attachment1, g.CurveSize0, g.CurveSize1 = a0, a1, ft.c0 * scale, ft.c1 * scale
+			g.Segments, g.FaceCamera, g.LightEmission, g.LightInfluence, g.Width0, g.Width1 = 14, true, 0.82, 0, ft.w0 * scale * 2.9, ft.w1 * scale * 3.5
+			g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.85), NumberSequenceKeypoint.new(0.35, 0.6), NumberSequenceKeypoint.new(1, 1) })
+			plumes[i] = { A1 = a1, BaseP1 = bp1, B = b, G = g, BaseC0 = ft.c0 * scale }
+		end
+		local pe = Instance.new("ParticleEmitter", root)
+		pe.Texture, pe.LightEmission, pe.Rate, pe.LockedToPart = CFG.ASSETS.GlowOrb, 0.8, 9, true
+		pe.Lifetime, pe.Speed, pe.SpreadAngle = NumberRange.new(0.65, 1.15), NumberRange.new(0.6, 1.6), Vector2.new(85, 85)
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.85 * scale), NumberSequenceKeypoint.new(0.5, 1.9 * scale), NumberSequenceKeypoint.new(1, 0) })
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 0.76), NumberSequenceKeypoint.new(1, 1) })
+		local obj = { P = root, E = pe }
+		function obj:Animate(now, c)
+			local cs, gs = ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.55), c), ColorSequence.new(c)
+			for i, pl in ipairs(plumes) do
+				local wave = math.sin(now * 3.1 - i * 0.45)
+				pl.A1.Position = pl.BaseP1 + Vector3.new(0, wave * 0.16 * scale, wave * 0.28 * scale)
+				pl.B.CurveSize0 = pl.BaseC0 + wave * 0.18 * scale; pl.G.CurveSize0 = pl.B.CurveSize0
+				pl.B.Color, pl.G.Color = cs, gs
+			end
+			pe.Color = gs
+		end
+		return obj
+	end
+
+	local function mkRunePlate(size, col, parent)
+		local p = mkPart(Vector3.new(size, 0.04, size), Enum.Material.SmoothPlastic, 1, parent)
+		local sg = Instance.new("SurfaceGui", p)
+		sg.Face, sg.SizingMode, sg.PixelsPerStud, sg.LightInfluence, sg.Brightness = Enum.NormalId.Top, Enum.SurfaceGuiSizingMode.PixelsPerStud, 64, 0, 1.8
+		local img = Instance.new("ImageLabel", sg)
+		img.Size, img.BackgroundTransparency, img.Image, img.ImageColor3, img.ImageTransparency = UDim2.new(1, 0, 1, 0), 1, CFG.ASSETS.MagicRune, col, 0.16
+		return p, img
+	end
+
+	local function feetOff(hum, root)
+		return hum.RigType == Enum.HumanoidRigType.R6 and 2.95 or (hum.HipHeight + root.Size.Y * 0.5)
+	end
+
+	-- ==========================================
+	-- 1. RADICALLY DISTINCT 3D MODELS + SKY ENGINE
+	-- ==========================================
+	local Obj = {
+		JumpAnims = {}, Footprints = {},
+		OrigChar = {}, OrigHead = {}, OrigLeg = {},
+		SkyFx = {}, DisabledBlooms = {}, HiddenCursors = {},
+		MM2_Dual = nil, MM2_DualActive = false,
+		MM2_HandFx = {}, MM2_GunFx = {}, MM2_Coins = {},
+		MM2_KnifeOrbitRing = nil, MM2_KnifeHandle = nil,
+		MM2_OrigTool = {}, BodySparks = nil, DeathConns = {},
+	}
+
+	local function kill(k)
+		if Obj[k] then
+			if typeof(Obj[k]) == "Instance" then Obj[k]:Destroy()
+			elseif type(Obj[k]) == "table" then
+				if Obj[k].F then Obj[k].F:Destroy() elseif Obj[k].P then Obj[k].P:Destroy() end
+			end
+			Obj[k] = nil
+		end
+	end
+
+	local FX = {}
+
+	-- // SELF MODELS
+	function FX.unKorblox()
+		kill("Korblox")
+		for inst, tr in pairs(Obj.OrigLeg) do if inst and inst.Parent then pcall(function() inst.Transparency = tr end) end end
+		Obj.OrigLeg = {}
+	end
+	function FX.korblox()
+		FX.unKorblox()
+		local ch = LP.Character; if not ch then return end
+		local r15 = ch:FindFirstChild("RightUpperLeg")
+		local anchor = r15 or ch:FindFirstChild("Right Leg"); if not anchor then return end
+		for _, nm in ipairs(r15 and { "RightUpperLeg", "RightLowerLeg", "RightFoot" } or { "Right Leg" }) do
+			local limb = ch:FindFirstChild(nm)
+			if limb and limb:IsA("BasePart") then
+				Obj.OrigLeg[limb] = limb.Transparency; limb.Transparency = 1
+				for _, d in ipairs(limb:GetDescendants()) do if d:IsA("Decal") or d:IsA("Texture") then Obj.OrigLeg[d] = d.Transparency; d.Transparency = 1 end end
+			end
+		end
+		local leg = mkWeld(Vector3.new(1, 2, 1), Enum.Material.SmoothPlastic, 0, anchor, r15 and CFrame.new(0, -0.45, 0) or CFrame.new(), ch, "Vexona_Korblox")
+		leg.Color = Color3.fromRGB(45, 50, 72); mkMesh(leg, CFG.ASSETS.KorbloxM, Vector3.new(1, 1, 1), CFG.ASSETS.KorbloxT); Obj.Korblox = leg
+	end
+
+	function FX.unHeadless()
+		for inst, tr in pairs(Obj.OrigHead) do if inst and inst.Parent then pcall(function() inst.Transparency = tr end) end end
+		Obj.OrigHead = {}
+	end
+	function FX.headless()
+		FX.unHeadless()
+		local ch = LP.Character; local hd = ch and ch:FindFirstChild("Head"); if not hd then return end
+		Obj.OrigHead[hd] = hd.Transparency; hd.Transparency = 1
+		for _, d in ipairs(hd:GetChildren()) do if d:IsA("Decal") then Obj.OrigHead[d] = d.Transparency; d.Transparency = 1 end end
+	end
+
+	function FX.unChams()
+		for p, v in pairs(Obj.OrigChar) do if p and p.Parent then pcall(function() p.Material, p.Color, p.Transparency = v[1], v[2], v[3] end) end end
+		Obj.OrigChar = {}
+	end
+	function FX.chams(col)
+		local ch = LP.Character; if not ch then return end
+		for _, o in ipairs(ch:GetDescendants()) do
+			if o:IsA("BasePart") and o.Name ~= "HumanoidRootPart" and not string.find(o.Name, "Vexona_") then
+				if not Obj.OrigChar[o] then Obj.OrigChar[o] = { o.Material, o.Color, o.Transparency } end
+				if Obj.OrigChar[o][3] < 0.95 then o.Material, o.Color = Enum.Material.ForceField, col end
+			end
+		end
+	end
+
+	function FX.cloudAura(on)
+		kill("CloudAura"); if not on then return end
+		local p = mkPart(Vector3.new(1.3, 2.6, 1.3), Enum.Material.SmoothPlastic, 1, VFolder)
+		local pe = Instance.new("ParticleEmitter", p)
+		pe.Texture, pe.LightEmission, pe.Rate = CFG.ASSETS.GlowOrb, 0.78, 22
+		pe.Lifetime, pe.Speed, pe.SpreadAngle, pe.LockedToPart = NumberRange.new(0.65, 1.15), NumberRange.new(0.6, 1.6), Vector2.new(180, 180), true
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(0.5, 2.7), NumberSequenceKeypoint.new(1, 0.3) })
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.7), NumberSequenceKeypoint.new(1, 1) })
+		Obj.CloudAura = { F = p, P = p, E = pe }
+	end
+
+	function FX.bodySparks(on)
+		kill("BodySparks"); if not on then return end
+		local p = mkPart(Vector3.new(1.8, 3.2, 1.4), Enum.Material.SmoothPlastic, 1, VFolder)
+		local pe = Instance.new("ParticleEmitter", p)
+		pe.Texture, pe.LightEmission, pe.Rate = CFG.ASSETS.StarSpark, 0.85, 24
+		pe.Lifetime, pe.Speed, pe.SpreadAngle = NumberRange.new(0.55, 1.05), NumberRange.new(1.2, 3.0), Vector2.new(40, 40)
+		pe.EmissionDirection = Enum.NormalId.Top
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.24), NumberSequenceKeypoint.new(0.6, 0.16), NumberSequenceKeypoint.new(1, 0) })
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		Obj.BodySparks = { F = p, P = p, E = pe }
+	end
+
+	function FX.outline(on)
+		kill("Outline"); if not on then return end
+		local ch = LP.Character; if not ch then return end
+		local hl = Instance.new("Highlight", ch)
+		hl.Name, hl.FillTransparency, hl.OutlineTransparency = "Vexona_Outline", 0.9, 0
+		hl.FillColor, hl.OutlineColor = getCol(), getCol()
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		Obj.Outline = hl
+	end
+
+	function FX.eyes(on)
+		kill("NeonEyes"); if not on then return end
+		local ch = LP.Character; local hd = ch and ch:FindFirstChild("Head"); if not hd then return end
+		local f = Instance.new("Folder", ch); f.Name = "Vexona_Eyes"
+		local e1 = mkWeld(Vector3.new(0.22, 0.08, 0.08), Enum.Material.Neon, 0, hd, CFrame.new(-0.18, 0.14, -0.58) * CFrame.Angles(0, 0, -0.14), f, "Vexona_E1")
+		local e2 = mkWeld(Vector3.new(0.22, 0.08, 0.08), Enum.Material.Neon, 0, hd, CFrame.new(0.18, 0.14, -0.58) * CFrame.Angles(0, 0, 0.14), f, "Vexona_E2")
+		e1.Color, e2.Color = getCol(), getCol()
+		Obj.NeonEyes = { F = f, Parts = { e1, e2 } }
+	end
+
+	-- // FIXED VISUAL CLONES
+	local lastGhost = 0
+	function FX.spawnGhost(ch, col)
+		local now = tick(); if now - lastGhost < 0.18 then return end; lastGhost = now
+		local style = S.CloneStyleIdx
+		local mat = (style == 1) and Enum.Material.Neon or ((style == 2) and Enum.Material.ForceField or Enum.Material.SmoothPlastic)
+		local startTr = (style == 1) and 0.45 or ((style == 2) and 0.25 or 0.35)
+		local dur = (style == 3) and 0.65 or 0.48
+		local folder = Instance.new("Folder", VFolder); folder.Name = "Vexona_Clone"
+		local count = 0
+		for _, src in ipairs(ch:GetChildren()) do
+			if src:IsA("BasePart") and src.Name ~= "HumanoidRootPart" and src.Transparency < 0.95 and not string.find(src.Name, "Vexona_") then
+				count = count + 1
+				local g = mkPart(src.Size, mat, startTr, folder)
+				g.Color = (style == 3) and col:Lerp(Color3.new(1, 1, 1), 0.45) or col
+				g.CFrame = src.CFrame
+				if src.Name == "Head" then local sm = Instance.new("SpecialMesh", g); sm.MeshType = Enum.MeshType.Head; sm.Scale = Vector3.new(1.15, 1.15, 1.15) end
+				TweenService:Create(g, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					Transparency = 1, CFrame = (style == 3) and (src.CFrame + Vector3.new(0, 0.45, 0)) or src.CFrame
+				}):Play()
+			end
+		end
+		if count == 0 then folder:Destroy() else task.delay(dur + 0.06, function() if folder and folder.Parent then folder:Destroy() end end) end
+	end
+
+	-- // 14 RADICALLY DISTINCT 3D MODELS!
+
+	-- 1. Yandero Mist Vortex (Exact luminous swirling tornado from video_1.mp4 00:30-00:34!)
+	function FX.yanderoVortex(on)
+		kill("YanderoVortex"); if not on then return end
+		local f, col = Instance.new("Folder", VFolder), getCol()
+		local strands = {}
+		for i = 1, 3 do
+			local anc = mkPart(Vector3.new(0.18, 0.18, 0.18), Enum.Material.Neon, 0.4, f); anc.Shape = Enum.PartType.Ball
+			local a0, a1 = Instance.new("Attachment", anc), Instance.new("Attachment", anc)
+			a0.Position, a1.Position = Vector3.new(0, 0.55, 0), Vector3.new(0, -0.55, 0)
+			local tr = Instance.new("Trail", anc)
+			tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.MinLength, tr.LightEmission, tr.FaceCamera = a0, a1, 0.72, 0.04, 0.85, true
+			tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.6, 0.55), NumberSequenceKeypoint.new(1, 1) })
+			tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(1, 0.1) })
+			local pe = Instance.new("ParticleEmitter", anc)
+			pe.Texture, pe.LightEmission, pe.Rate = CFG.ASSETS.GlowOrb, 0.8, 12
+			pe.Lifetime, pe.Speed, pe.SpreadAngle = NumberRange.new(0.4, 0.8), NumberRange.new(0.3, 1.0), Vector2.new(90, 90)
+			pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.5, 1.8), NumberSequenceKeypoint.new(1, 0.2) })
+			pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 0.72), NumberSequenceKeypoint.new(1, 1) })
+			strands[i] = { P = anc, T = tr, E = pe }
+		end
+		Obj.YanderoVortex = { F = f, Strands = strands }
+	end
+
+	-- 2. Angel Wings (Fluid Wave Plumes)
+	function FX.angelWings(on)
+		kill("AngelWings"); if not on then return end
+		local f = Instance.new("Folder", VFolder)
+		Obj.AngelWings = { F = f, L = mkCurvedWingHalf(-1, 1.0, getCol(), f), R = mkCurvedWingHalf(1, 1.0, getCol(), f) }
+	end
+
+	-- 3. Demon Bat-Wings (Dark Skeletal Bones + Glowing Pulsing Veins - totally distinct from Angel!)
+	function FX.demonWings(on)
+		kill("DemonWings"); if not on then return end
+		local f, col = Instance.new("Folder", VFolder), getCol()
+		local function mkSide(sd)
+			local root = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, f)
+			local bones, mems = {}, {}
+			local ribs = {
+				{ len = 3.0, angZ = 0.72, y = 0.55 },
+				{ len = 3.2, angZ = 0.28, y = 0.30 },
+				{ len = 2.6, angZ = -0.18, y = 0.05 },
+				{ len = 1.9, angZ = -0.62, y = -0.20 },
+			}
+			for i, rb in ipairs(ribs) do
+				local b = mkPart(Vector3.new(0.11, 0.11, rb.len), Enum.Material.SmoothPlastic, 0, f)
+				b.Color = Color3.fromRGB(16, 14, 22)
+				local tip = mkPart(Vector3.new(0.14, 0.35, 0.14), Enum.Material.Neon, 0, f)
+				mkMesh(tip, CFG.ASSETS.ConeMesh, Vector3.new(0.14, 0.38, 0.14))
+				local m = mkPart(Vector3.new(0.03, 1.05 - i * 0.12, rb.len * 0.78), Enum.Material.ForceField, 0.18, f)
+				bones[i] = { Bone = b, Tip = tip, Mem = m, Spec = rb }
+			end
+			return { Root = root, Ribs = bones, Sd = sd }
+		end
+		Obj.DemonWings = { F = f, L = mkSide(-1), R = mkSide(1) }
+	end
+
+	-- 4. Cyber Mecha Jet-Pods (6 Metallic Armored Thrusters that tilt dynamically & fire plasma exhaust!)
+	function FX.mechaPods(on)
+		kill("MechaPods"); if not on then return end
+		local f, col = Instance.new("Folder", VFolder), getCol()
+		local pods = {}
+		for si = 1, 2 do
+			local sd = si == 1 and -1 or 1
+			for i = 1, 3 do
+				local body = mkPart(Vector3.new(0.32, 0.32, 1.35 - i * 0.14), Enum.Material.SmoothPlastic, 0, f)
+				body.Color = Color3.fromRGB(20, 22, 32)
+				local vent = mkPart(Vector3.new(0.24, 0.24, 0.16), Enum.Material.Neon, 0, f)
+				local pe = Instance.new("ParticleEmitter", vent)
+				pe.Texture, pe.LightEmission, pe.EmissionDirection = CFG.ASSETS.GlowOrb, 0.85, Enum.NormalId.Back
+				pe.Rate, pe.Speed, pe.Lifetime = 16, NumberRange.new(4, 9), NumberRange.new(0.18, 0.36)
+				pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
+				pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+				table.insert(pods, { Body = body, Vent = vent, E = pe, Sd = sd, Idx = i })
+			end
+		end
+		local core = mkBeamRing(0.85, 0.055, 0.18, col, f)
+		Obj.MechaPods = { F = f, Pods = pods, Core = core }
+	end
+
+	-- 5. Void Black Hole (Pitch-black singularity + glowing accretion disk + lensing ring + sparks!)
+	function FX.blackHole(on)
+		kill("BlackHole"); if not on then return end
+		local f, col = Instance.new("Folder", VFolder), getCol()
+		local void = mkPart(Vector3.new(1.55, 1.55, 1.55), Enum.Material.SmoothPlastic, 0, f)
+		void.Shape = Enum.PartType.Ball; void.Color = Color3.fromRGB(4, 4, 7)
+		local lens = mkBeamRing(0.92, 0.08, 0.28, col, f)
+		local disk1 = mkBeamRing(2.15, 0.10, 0.36, col, f)
+		local disk2 = mkBeamRing(1.55, 0.06, 0.22, col, f)
+		local pe = Instance.new("ParticleEmitter", void)
+		pe.Texture, pe.LightEmission, pe.Rate = CFG.ASSETS.StarSpark, 0.85, 18
+		pe.Speed, pe.Lifetime, pe.SpreadAngle = NumberRange.new(2, 5), NumberRange.new(0.45, 0.9), Vector2.new(180, 180)
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.22), NumberSequenceKeypoint.new(1, 0) })
+		Obj.BlackHole = { F = f, Void = void, Lens = lens, D1 = disk1, D2 = disk2, E = pe }
+	end
+
+	-- 6. Spirit Kitsune Tails (5 Swaying Curving Glowing Fox Tails behind lower back!)
+	function FX.kitsuneTails(on)
+		kill("KitsuneTails"); if not on then return end
+		local f, col = Instance.new("Folder", VFolder), getCol()
+		local root = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, f)
+		local tails = {}
+		for i = 1, 5 do
+			local u = (i - 3) / 2 -- -1 .. +1
+			local a0, a1 = Instance.new("Attachment", root), Instance.new("Attachment", root)
+			a0.CFrame = CFrame.new(u * 0.22, 0, 0) * CFrame.Angles(0.3, u * 0.55, 0)
+			local baseEnd = Vector3.new(u * 2.5, 1.5 - math.abs(u) * 0.45, 2.75 - math.abs(u) * 0.4)
+			a1.CFrame = CFrame.new(baseEnd) * CFrame.Angles(-0.5, u * 0.3, 0)
+			local b = Instance.new("Beam", root); b.Attachment0, b.Attachment1 = a0, a1
+			b.CurveSize0, b.CurveSize1 = 1.6, -0.8
+			b.Segments, b.FaceCamera, b.LightEmission, b.LightInfluence = 20, true, 0.85, 0
+			b.Width0, b.Width1 = 0.28, 0.55
+			b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.5, 0.08), NumberSequenceKeypoint.new(1, 0.92) })
+			local g = Instance.new("Beam", root); g.Attachment0, g.Attachment1 = a0, a1
+			g.CurveSize0, g.CurveSize1 = 1.6, -0.8
+			g.Segments, g.FaceCamera, g.LightEmission, g.LightInfluence = 14, true, 0.8, 0
+			g.Width0, g.Width1 = 0.65, 1.25
+			g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(0.5, 0.58), NumberSequenceKeypoint.new(1, 1) })
+			tails[i] = { A1 = a1, BaseEnd = baseEnd, B = b, G = g, U = u }
+		end
+		Obj.KitsuneTails = { F = f, Root = root, Tails = tails }
+	end
+
+	-- 7. Celestial Orrery (Miniature 3D Solar System behind back: Sun + 4 Orbiting Planets!)
+	function FX.orrery(on)
+		kill("Orrery"); if not on then return end
+		local f, col = Instance.new("Folder", VFolder), getCol()
+		local sun = mkPart(Vector3.new(0.75, 0.75, 0.75), Enum.Material.Neon, 0, f); sun.Shape = Enum.PartType.Ball
+		local pDefs = {
+			{ r = 1.15, sz = 0.20, spd = 2.6, tilt = 0.25, c = Color3.fromRGB(110, 210, 255) },
+			{ r = 1.68, sz = 0.28, spd = 1.8, tilt = -0.35, c = Color3.fromRGB(255, 130, 195) },
+			{ r = 2.22, sz = 0.32, spd = 1.25, tilt = 0.45, c = Color3.fromRGB(255, 215, 90), ring = true },
+			{ r = 2.75, sz = 0.22, spd = 0.85, tilt = -0.2, c = Color3.fromRGB(160, 110, 255) },
+		}
+		local planets = {}
+		for i, pd in ipairs(pDefs) do
+			local orb = mkBeamRing(pd.r, 0.025, 0.08, col, f)
+			local pl = mkPart(Vector3.new(pd.sz, pd.sz, pd.sz), Enum.Material.Neon, 0, f); pl.Shape = Enum.PartType.Ball; pl.Color = pd.c
+			local pring = pd.ring and mkBeamRing(pd.sz * 1.05, 0.025, 0.07, pd.c, f) or nil
+			planets[i] = { Orbit = orb, Planet = pl, PRing = pring, Def = pd }
+		end
+		Obj.Orrery = { F = f, Sun = sun, Planets = planets }
+	end
+
+	-- 8. Orbiting 3D Swords (6 Full 3D Swords spinning horizontally around player & fanning on jump!)
+	function FX.swordOrbit(on)
+		kill("SwordOrbit"); if not on then return end
+		local f = Instance.new("Folder", VFolder)
+		local list = {}
+		for i = 1, 6 do
+			local blade = mkPart(Vector3.new(0.08, 2.35, 0.20), Enum.Material.Neon, 0.08, f)
+			local guard = mkPart(Vector3.new(0.42, 0.09, 0.22), Enum.Material.SmoothPlastic, 0, f); guard.Color = Color3.fromRGB(22, 24, 34)
+			local hilt  = mkPart(Vector3.new(0.10, 0.58, 0.10), Enum.Material.SmoothPlastic, 0, f); hilt.Color = Color3.fromRGB(14, 15, 22)
+			list[i] = { Blade = blade, Guard = guard, Hilt = hilt }
+		end
+		Obj.SwordOrbit = { F = f, List = list }
+	end
+
+	-- 9. Floating 3D Spellbook Grimoire
+	function FX.grimoire(on)
+		kill("Grimoire"); if not on then return end
+		local f, col = Instance.new("Folder", VFolder), getCol()
+		local spine = mkPart(Vector3.new(0.14, 0.14, 1.05), Enum.Material.SmoothPlastic, 0, f); spine.Color = Color3.fromRGB(22, 22, 34)
+		local covL = mkPart(Vector3.new(0.72, 0.06, 1.02), Enum.Material.SmoothPlastic, 0, f); covL.Color = Color3.fromRGB(22, 22, 34)
+		local covR = mkPart(Vector3.new(0.72, 0.06, 1.02), Enum.Material.SmoothPlastic, 0, f); covR.Color = Color3.fromRGB(22, 22, 34)
+		local pgL  = mkPart(Vector3.new(0.66, 0.05, 0.94), Enum.Material.Neon, 0.22, f)
+		local pgR  = mkPart(Vector3.new(0.66, 0.05, 0.94), Enum.Material.Neon, 0.22, f)
+		local pgFlip = mkPart(Vector3.new(0.64, 0.025, 0.92), Enum.Material.Neon, 0.12, f)
+		local ring = mkBeamRing(0.82, 0.04, 0.14, col, f)
+		local root = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+		Obj.Grimoire = { F = f, Spine = spine, CovL = covL, CovR = covR, PgL = pgL, PgR = pgR, Flip = pgFlip, Ring = ring, Pos = root and root.Position or Vector3.zero }
+	end
+
+	-- 10. Twin Orbiting Energy Dragons
+	function FX.twinDragons(on)
+		kill("TwinDragons"); if not on then return end
+		local f, dr = Instance.new("Folder", VFolder), {}
+		for i = 1, 2 do
+			local head = mkPart(Vector3.new(0.32, 0.28, 0.55), Enum.Material.Neon, 0.05, f)
+			Instance.new("SpecialMesh", head).MeshType = Enum.MeshType.Sphere
+			local a0, a1 = Instance.new("Attachment", head), Instance.new("Attachment", head)
+			a0.Position, a1.Position = Vector3.new(0, 0.34, 0), Vector3.new(0, -0.34, 0)
+			local tr = Instance.new("Trail", head)
+			tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.MinLength, tr.LightEmission, tr.FaceCamera = a0, a1, 0.85, 0.04, 0.85, true
+			tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.08), NumberSequenceKeypoint.new(0.7, 0.45), NumberSequenceKeypoint.new(1, 1) })
+			tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(0.5, 0.7), NumberSequenceKeypoint.new(1, 0) })
+			dr[i] = { P = head, T = tr }
+		end
+		Obj.TwinDragons = { F = f, List = dr }
+	end
+
+	-- 11..14 Head/Back Classics (China Hat, Holo Crown, Energy Scythe, Curved Horns)
+	function FX.chinaHat(on)
+		kill("ChinaHat"); if not on then return end
+		local f, col = Instance.new("Folder", VFolder), getCol()
+		local cone = mkPart(Vector3.new(1, 1, 1), Enum.Material.SmoothPlastic, 0.16, f); cone.Reflectance = 0.28
+		mkMesh(cone, CFG.ASSETS.ConeMesh, Vector3.new(2.75, 0.86, 2.75))
+		local inner = mkPart(Vector3.new(1, 1, 1), Enum.Material.SmoothPlastic, 0.05, f); inner.Color = Color3.fromRGB(16, 18, 26)
+		mkMesh(inner, CFG.ASSETS.ConeMesh, Vector3.new(2.6, 0.72, 2.6))
+		Obj.ChinaHat = { F = f, Cone = cone, Inner = inner, Rim = mkBeamRing(1.38, 0.07, 0.28, col, f), Aura = mkBeamRing(1.72, 0.045, 0.22, col, f) }
+	end
+
+	function FX.holoCrown(on)
+		kill("HoloCrown"); if not on then return end
+		local f, col = Instance.new("Folder", VFolder), getCol()
+		local r, h, verts, edges = 0.72, 0.52, {}, {}
+		for i = 1, 6 do
+			local a = ((i - 1) / 6) * math.pi * 2
+			table.insert(verts, Vector3.new(math.cos(a) * r, 0, math.sin(a) * r))
+			table.insert(verts, Vector3.new(math.cos(a + math.pi / 6) * (r * 1.08), h, math.sin(a + math.pi / 6) * (r * 1.08)))
+		end
+		for i = 1, 6 do local b1, tip, b2 = (i - 1) * 2 + 1, (i - 1) * 2 + 2, (i % 6) * 2 + 1; table.insert(edges, { b1, b2 }); table.insert(edges, { b1, tip }); table.insert(edges, { tip, b2 }) end
+		Obj.HoloCrown = { F = f, WF = mkWireframe(verts, edges, 0.045, col, f, true), Ring = mkBeamRing(r * 0.98, 0.04, 0.14, col, f) }
+	end
+
+	function FX.energyScythe(on)
+		kill("EnergyScythe"); if not on then return end
+		local ch = LP.Character; local tr = ch and (ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso")); if not tr then return end
+		local f, col = Instance.new("Folder", ch), getCol(); f.Name = "Vexona_Scythe"
+		local base = CFrame.new(0.15, 0.15, 0.72) * CFrame.Angles(0, 0, math.rad(-34))
+		local pole = mkWeld(Vector3.new(0.10, 5.0, 0.10), Enum.Material.SmoothPlastic, 0, tr, base, f, "Vexona_SP"); pole.Color = Color3.fromRGB(18, 20, 28)
+		local a0, a1 = Instance.new("Attachment", pole), Instance.new("Attachment", pole)
+		a0.CFrame = CFrame.new(0, 2.4, 0) * CFrame.Angles(0, 0, -0.35)
+		a1.CFrame = CFrame.new(2.3, 1.0, 0) * CFrame.Angles(0, 0, -1.6)
+		local b1 = Instance.new("Beam", pole); b1.Attachment0, b1.Attachment1, b1.CurveSize0, b1.CurveSize1 = a0, a1, 1.6, 0.6
+		b1.Segments, b1.FaceCamera, b1.LightEmission, b1.LightInfluence, b1.Width0, b1.Width1 = 20, false, 0.9, 0, 0.52, 0.02
+		b1.Color = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.45), col)
+		local b2 = Instance.new("Beam", pole); b2.Attachment0, b2.Attachment1, b2.CurveSize0, b2.CurveSize1 = a0, a1, 1.6, 0.6
+		b2.Segments, b2.FaceCamera, b2.LightEmission, b2.LightInfluence, b2.Width0, b2.Width1 = 16, true, 0.85, 0, 0.95, 0.08
+		b2.Color, b2.Transparency = ColorSequence.new(col), NumberSequence.new(0.68)
+		Obj.EnergyScythe = { F = f, B1 = b1, B2 = b2 }
+	end
+
+	function FX.wireHorns(on)
+		kill("WireHorns"); if not on then return end
+		local ch = LP.Character; local hd = ch and ch:FindFirstChild("Head"); if not hd then return end
+		local f, col = Instance.new("Folder", ch), getCol(); f.Name = "Vexona_Horns"
+		local anc = mkWeld(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, hd, CFrame.new(), f, "Vexona_HA")
+		local beams = {}
+		for _, sd in ipairs({ -1, 1 }) do
+			local a0, a1 = Instance.new("Attachment", anc), Instance.new("Attachment", anc)
+			a0.CFrame = CFrame.new(sd * 0.34, 0.42, -0.08) * CFrame.Angles(0.3, 0, -sd * 0.7)
+			a1.CFrame = CFrame.new(sd * 0.68, 1.28, -0.35) * CFrame.Angles(-0.5, 0, sd * 0.2)
+			local b = Instance.new("Beam", anc); b.Attachment0, b.Attachment1, b.CurveSize0, b.CurveSize1 = a0, a1, 0.45, 0.35
+			b.Segments, b.FaceCamera, b.LightEmission, b.LightInfluence, b.Width0, b.Width1 = 16, true, 0.88, 0, 0.20, 0.015
+			b.Color = ColorSequence.new(col, col:Lerp(Color3.new(1, 1, 1), 0.5)); table.insert(beams, b)
+		end
+		Obj.WireHorns = { F = f, Beams = beams }
+	end
+
+	-- // SATURN, FEET AURA, PETS, SWIRL, TRAIL, STEP SPARKS
+	function FX.saturn3D(on)
+		kill("Saturn3D"); if not on then return end
+		local f = Instance.new("Folder", VFolder)
+		local r1, r2 = mkBeamRing(2.9, 0.055, 0.18, getCol(), f), mkBeamRing(3.15, 0.045, 0.15, getCol(), f)
+		local m1, m2 = mkPart(Vector3.new(0.22, 0.22, 0.22), Enum.Material.Neon, 0, f), mkPart(Vector3.new(0.18, 0.18, 0.18), Enum.Material.Neon, 0, f)
+		m1.Shape, m2.Shape = Enum.PartType.Ball, Enum.PartType.Ball
+		Obj.Saturn3D = { F = f, R1 = r1, R2 = r2, M1 = m1, M2 = m2 }
+	end
+
+	function FX.buildFeetAura()
+		kill("FeetAura"); if not S.FeetAura then return end
+		local f, idx, r, col = Instance.new("Folder", VFolder), S.FeetStyleIdx, S.FeetSize, getCol()
+		local d = { F = f, Style = idx }
+		if idx == 1 then d.Penta = mkPentagram(r, 0.06, 0.06, col, f, true)
+		elseif idx == 2 then d.R1, d.R2 = mkBeamRing(r, 0.065, 0.22, col, f), mkBeamRing(r * 0.78, 0.04, 0.12, col, f)
+		elseif idx == 3 then d.R1, d.R2, d.R3 = mkBeamRing(r, 0.065, 0.20, col, f), mkBeamRing(r * 0.65, 0.045, 0.14, col, f), mkBeamRing(r * 1.15, 0.038, 0.12, col, f)
+		elseif idx == 4 then d.Plate, d.Img = mkRunePlate(r * 1.95, col, f); d.R1 = mkBeamRing(r, 0.055, 0.18, col, f)
+		elseif idx == 5 then
+			d.R1, d.R2 = mkBeamRing(r, 0.055, 0.16, col, f), mkBeamRing(r * 0.52, 0.038, 0.10, col, f)
+			d.Lines = { mkPart(Vector3.new(0.045, 0.02, r * 2), Enum.Material.Neon, 0.35, f), mkPart(Vector3.new(0.045, 0.02, r * 2), Enum.Material.Neon, 0.35, f) }
+		elseif idx == 6 then
+			d.R1, d.Orbs = mkBeamRing(r, 0.048, 0.14, col, f), {}
+			for i = 1, 5 do
+				local o = mkPart(Vector3.new(0.20, 0.20, 0.20), Enum.Material.Neon, 0, f); o.Shape = Enum.PartType.Ball
+				local a0, a1 = Instance.new("Attachment", o), Instance.new("Attachment", o); a0.Position, a1.Position = Vector3.new(0, 0.08, 0), Vector3.new(0, -0.08, 0)
+				local tr = Instance.new("Trail", o); tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.LightEmission, tr.FaceCamera = a0, a1, 0.36, 0.85, true
+				tr.Transparency = NumberSequence.new(0.18, 1); d.Orbs[i] = { P = o, T = tr }
+			end
+		elseif idx == 7 then
+			d.Wisps = {}
+			for i = 1, 3 do
+				local o = mkPart(Vector3.new(0.14, 0.14, 0.14), Enum.Material.Neon, 0.2, f); o.Shape = Enum.PartType.Ball
+				local a0, a1 = Instance.new("Attachment", o), Instance.new("Attachment", o); a0.Position, a1.Position = Vector3.new(0, 0.22, 0), Vector3.new(0, -0.22, 0)
+				local tr = Instance.new("Trail", o); tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.LightEmission, tr.FaceCamera = a0, a1, 0.52, 0.85, true
+				tr.Transparency = NumberSequence.new(0.14, 1); d.Wisps[i] = { P = o, T = tr }
+			end
+		end
+		Obj.FeetAura = d
+	end
+
+	function FX.buildPet()
+		kill("Pet"); if not S.Pet then return end
+		local f, idx, col = Instance.new("Folder", VFolder), S.PetStyleIdx, getCol()
+		local root = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+		local sp = root and (root.Position + Vector3.new(-2.2, 1.4, 0.8)) or Vector3.zero
+		local d = { F = f, Style = idx, Pos = sp, Pos2 = sp }
+		local function addTr(part, h, life)
+			local a0, a1 = Instance.new("Attachment", part), Instance.new("Attachment", part); a0.Position, a1.Position = Vector3.new(0, h, 0), Vector3.new(0, -h, 0)
+			local tr = Instance.new("Trail", part); tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.LightEmission, tr.FaceCamera = a0, a1, life or 0.4, 0.8, true
+			tr.Transparency = NumberSequence.new(0.22, 1); return tr
+		end
+		if idx == 1 then
+			d.Oct = mkWireOctahedron(0.46, 0.72, 0.04, col, f); d.Core = mkPart(Vector3.new(0.24, 0.24, 0.24), Enum.Material.Neon, 0.25, f); d.Core.Shape = Enum.PartType.Ball; d.Trail = addTr(d.Oct.P, 0.16, 0.42)
+		elseif idx == 2 then d.Outer, d.Inner = mkWireCube(0.44, 0.04, col, f), mkWireCube(0.22, 0.03, Color3.new(1, 1, 1), f); d.Trail = addTr(d.Outer.P, 0.16, 0.4)
+		elseif idx == 3 then d.Core = mkPart(Vector3.new(0.54, 0.54, 0.54), Enum.Material.Neon, 0.08, f); d.Core.Shape = Enum.PartType.Ball; d.Ring = mkBeamRing(0.68, 0.048, 0.15, col, f); d.Trail = addTr(d.Core, 0.15, 0.38)
+		elseif idx == 4 then
+			d.Body = mkPart(Vector3.new(0.7, 0.8, 0.7), Enum.Material.Neon, 0.22, f); d.Body.Shape = Enum.PartType.Ball
+			d.E1 = mkPart(Vector3.new(0.14, 0.16, 0.12), Enum.Material.SmoothPlastic, 0, f); d.E1.Color = Color3.fromRGB(15, 15, 22)
+			d.E2 = mkPart(Vector3.new(0.14, 0.16, 0.12), Enum.Material.SmoothPlastic, 0, f); d.E2.Color = Color3.fromRGB(15, 15, 22); d.Trail = addTr(d.Body, 0.22, 0.45)
+		elseif idx == 5 then
+			d.Core = mkPart(Vector3.new(0.46, 0.46, 0.46), Enum.Material.Neon, 0.06, f); d.Core.Shape = Enum.PartType.Ball
+			d.WL, d.WR = mkCurvedWingHalf(-1, 0.24, col, f), mkCurvedWingHalf(1, 0.24, col, f); d.Halo = mkBeamRing(0.36, 0.038, 0.12, Color3.new(1, 1, 1), f); d.Trail = addTr(d.Core, 0.14, 0.38)
+		elseif idx == 6 then
+			d.W1 = mkPart(Vector3.new(0.32, 0.32, 0.32), Enum.Material.Neon, 0, f); d.W1.Shape = Enum.PartType.Ball
+			d.W2 = mkPart(Vector3.new(0.32, 0.32, 0.32), Enum.Material.Neon, 0, f); d.W2.Shape = Enum.PartType.Ball; d.T1, d.T2 = addTr(d.W1, 0.14, 0.52), addTr(d.W2, 0.14, 0.52)
+		end
+		Obj.Pet = d
+	end
+
+	function FX.swirl(on)
+		kill("Swirl"); if not on then return end
+		local f, ob = Instance.new("Folder", VFolder), {}
+		for i = 1, 3 do
+			local o = mkPart(Vector3.new(0.22, 0.22, 0.22), Enum.Material.Neon, 0.05, f); o.Shape = Enum.PartType.Ball
+			local a0, a1 = Instance.new("Attachment", o), Instance.new("Attachment", o); a0.Position, a1.Position = Vector3.new(0, 0.16, 0), Vector3.new(0, -0.16, 0)
+			local tr = Instance.new("Trail", o); tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.MinLength, tr.LightEmission, tr.FaceCamera = a0, a1, 0.5, 0.04, 0.85, true
+			tr.Transparency = NumberSequence.new(0.16, 1); ob[i] = { P = o, T = tr }
+		end
+		Obj.Swirl = { F = f, O = ob }
+	end
+
+	function FX.trail(on)
+		kill("Trail"); if not on then return end
+		local p = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, VFolder)
+		local a0, a1 = Instance.new("Attachment", p), Instance.new("Attachment", p); a0.Position, a1.Position = Vector3.new(0, 1.5, 0), Vector3.new(0, -1.7, 0)
+		local tr = Instance.new("Trail", p); tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.MinLength, tr.LightEmission = a0, a1, 0.52, 0.06, 0.75
+		tr.Transparency = NumberSequence.new(0.28, 1); Obj.Trail = { F = p, P = p, T = tr }
+	end
+
+	function FX.stepSparks(on)
+		kill("StepSparks"); if not on then return end
+		local p = mkPart(Vector3.new(1.5, 0.2, 1.5), Enum.Material.SmoothPlastic, 1, VFolder)
+		local e = Instance.new("ParticleEmitter", p)
+		e.Texture, e.EmissionDirection, e.Rate, e.LightEmission = CFG.ASSETS.StarSpark, Enum.NormalId.Top, 0, 0.8
+		e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.45, 0.8), NumberRange.new(2, 4.2), Vector2.new(35, 35)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.20), NumberSequenceKeypoint.new(1, 0) }); Obj.StepSparks = { F = p, P = p, E = e }
+	end
+
+	-- // LIVE SKY ANIMATIONS (Constellations + Aurora Borealis + Meteor Shower + Sky Eclipse + Bokeh Snow!)
+	function FX.snow(on)
+		kill("Snow"); if not on then return end
+		local p = mkPart(Vector3.new(44, 1, 44), Enum.Material.SmoothPlastic, 1, VFolder)
+		local e = Instance.new("ParticleEmitter", p)
+		e.Texture, e.EmissionDirection, e.Rate, e.LightEmission = CFG.ASSETS.GlowOrb, Enum.NormalId.Bottom, 28, 0.85
+		e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(3.0, 5.2), NumberRange.new(3.5, 6.5), Vector2.new(25, 25)
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(1, 0) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+		Obj.Snow = { F = p, P = p, E = e }
+	end
+
+	function FX.constellations(on)
+		kill("Const"); if not on then return end
+		local f, clusters = Instance.new("Folder", VFolder), {}
+		local shapes = {
+			{ {0,0,0}, {7,3,2}, {13,1,-2}, {18,6,1}, {10,-5,3} }, { {0,0,0}, {6,5,-1}, {13,4,2}, {17,-2,0} },
+			{ {0,0,0}, {5,-4,2}, {12,-3,-1}, {16,3,1}, {8,5,-2} }, { {0,0,0}, {8,2,1}, {14,7,-2}, {6,8,0} },
+			{ {0,0,0}, {6,4,2}, {11,-1,0}, {17,2,-2} }, { {0,0,0}, {7,-3,1}, {14,0,3}, {10,6,-1} },
+			{ {0,0,0}, {5,6,-1}, {11,5,2}, {16,0,-1}, {12,-4,1} },
+		}
+		for idx, shp in ipairs(shapes) do
+			local ang, dist, height = (idx / #shapes) * math.pi * 2, 62 + (idx % 3) * 18, 32 + (idx % 2) * 14
+			local stars, beams = {}, {}
+			for i, pt in ipairs(shp) do
+				local s = mkPart(Vector3.new(0.65, 0.65, 0.65), Enum.Material.Neon, 0, f); s.Shape = Enum.PartType.Ball
+				local a = Instance.new("Attachment", s); stars[i] = { P = s, A = a, Off = Vector3.new(pt[1], pt[2], pt[3]) }
+				if i > 1 then
+					local bm = Instance.new("Beam", s); bm.Attachment0, bm.Attachment1 = stars[i - 1].A, a
+					bm.Width0, bm.Width1, bm.LightEmission, bm.FaceCamera = 0.14, 0.14, 0.9, true
+					bm.Transparency = NumberSequence.new(0.22); table.insert(beams, bm)
+				end
+			end
+			table.insert(clusters, { Ang = ang, Dist = dist, H = height, Speed = 0.025 + idx * 0.006, Stars = stars, Beams = beams })
+		end
+		Obj.Const = { F = f, Clusters = clusters }
+	end
+
+	function FX.aurora(on)
+		kill("Aurora"); if not on then return end
+		local f, col = Instance.new("Folder", VFolder), getCol()
+		local ribbons = {}
+		for i = 1, 3 do
+			local p = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, f)
+			local a0, a1 = Instance.new("Attachment", p), Instance.new("Attachment", p)
+			a0.CFrame = CFrame.new(-70, 0, 0) * CFrame.Angles(0, 0.5, 0)
+			a1.CFrame = CFrame.new( 70, 0, 0) * CFrame.Angles(0, -0.5, 0)
+			local b = Instance.new("Beam", p)
+			b.Attachment0, b.Attachment1 = a0, a1
+			b.CurveSize0, b.CurveSize1 = 28, -28
+			b.Segments, b.FaceCamera, b.LightEmission, b.LightInfluence = 28, true, 0.9, 0
+			b.Width0, b.Width1 = 16, 16
+			b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.62), NumberSequenceKeypoint.new(0.7, 0.62), NumberSequenceKeypoint.new(1, 1) })
+			ribbons[i] = { P = p, B = b, Ang = (i - 1) * 2.1, H = 56 + i * 11, Dist = 110 + i * 18 }
+		end
+		Obj.Aurora = { F = f, Ribbons = ribbons }
+	end
+
+	function FX.skyEclipse(on)
+		kill("SkyEclipse"); if not on then return end
+		local f, col = Instance.new("Folder", VFolder), getCol()
+		local disc = mkPart(Vector3.new(18, 18, 18), Enum.Material.SmoothPlastic, 0, f)
+		disc.Shape = Enum.PartType.Ball; disc.Color = Color3.fromRGB(5, 6, 10)
+		local corona = mkBeamRing(10.5, 0.9, 3.6, col, f)
+		Obj.SkyEclipse = { F = f, Disc = disc, Corona = corona }
+	end
+
+	local lastMeteorT = 0
+	local function spawnMeteor(basePos, col)
+		local now = tick(); if now - lastMeteorT < 1.8 then return end; lastMeteorT = now
+		local ang = math.random() * 6.28318
+		local p0 = basePos + Vector3.new(math.cos(ang) * 115, 65 + math.random(0, 25), math.sin(ang) * 115)
+		local p1 = p0 + Vector3.new(-math.sin(ang) * 95, -24, math.cos(ang) * 95)
+		local m = mkPart(Vector3.new(0.8, 0.8, 0.8), Enum.Material.Neon, 0, VFolder)
+		m.Shape = Enum.PartType.Ball; m.Color = Color3.new(1, 1, 1); m.CFrame = CFrame.new(p0)
+		local a0, a1 = Instance.new("Attachment", m), Instance.new("Attachment", m)
+		a0.Position, a1.Position = Vector3.new(0, 0.45, 0), Vector3.new(0, -0.45, 0)
+		local tr = Instance.new("Trail", m)
+		tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.LightEmission, tr.FaceCamera = a0, a1, 0.7, 0.95, true
+		tr.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+		tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(1, 1) })
+		tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.0), NumberSequenceKeypoint.new(1, 0) })
+		local tw = TweenService:Create(m, TweenInfo.new(1.1, Enum.EasingStyle.Linear), { CFrame = CFrame.new(p1) })
+		tw:Play(); tw.Completed:Connect(function() task.delay(0.75, function() if m and m.Parent then m:Destroy() end end) end)
+	end
+
+	-- // 10 GENUINELY UNIQUE ANIMATED JUMP VFX!
+	local function pushJumpAnim(entry)
+		if #Obj.JumpAnims >= 8 then
+			local old = Obj.JumpAnims[1]; if old.F and old.F.Parent then old.F:Destroy() end
+			table.remove(Obj.JumpAnims, 1)
+		end
+		table.insert(Obj.JumpAnims, entry)
+	end
+
+	local function addBeamJump(pos, r0, r1, dur, col, w, gw)
+		local ring = mkBeamRing(r0, w or 0.065, gw or 0.20, col, VFolder); ring.P.CFrame = CFrame.new(pos)
+		pushJumpAnim({ Kind = "Ring", F = ring.P, Ring = ring, R0 = r0, R1 = r1, T = tick(), Dur = dur })
+	end
+
+	function FX.triggerJump(pos, col, isLand)
+		local style = isLand and 10 or S.JumpStyleIdx
+		if not isLand and S.ClickSFX then playSound("rbxassetid://9119713951", 0.18, 1.35) end
+
+		if style == 1 then -- Yandero Seal (Exact rune + thin ring from video_1.mp4!)
+			local plate, img = mkRunePlate(1.8, col, VFolder); plate.CFrame = CFrame.new(pos)
+			pushJumpAnim({ Kind = "Rune", F = plate, P = plate, Img = img, T = tick(), Dur = 0.9, MaxS = 8.4, Spin = 2.2 })
+			addBeamJump(pos, 0.8, 4.4, 0.78, col, 0.06, 0.18)
+
+		elseif style == 2 then -- Lightning Strike (3D jagged bolt strikes takeoff!)
+			local f = Instance.new("Folder", VFolder)
+			local pts = {}
+			for i = 0, 7 do
+				local jx = (i == 0 or i == 7) and 0 or (math.random() - 0.5) * 2.2
+				local jz = (i == 0 or i == 7) and 0 or (math.random() - 0.5) * 2.2
+				local p = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, f)
+				p.CFrame = CFrame.new(pos + Vector3.new(jx, i * 3.2, jz))
+				pts[i + 1] = Instance.new("Attachment", p)
+			end
+			for i = 1, 7 do
+				local b = Instance.new("Beam", f); b.Attachment0, b.Attachment1 = pts[i], pts[i + 1]
+				b.Width0, b.Width1, b.FaceCamera, b.LightEmission = 0.28, 0.28, true, 0.95
+				b.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+			end
+			addBeamJump(pos, 0.6, 5.2, 0.55, col, 0.08, 0.28)
+			task.delay(0.28, function() if f and f.Parent then f:Destroy() end end)
+
+		elseif style == 3 then -- Ice Shatter (6 3D Crystalline Spikes erupting radially!)
+			local f = Instance.new("Folder", VFolder)
+			for i = 1, 6 do
+				local a = (i / 6) * 6.28318
+				local sp = mkPart(Vector3.new(0.35, 1.8, 0.35), Enum.Material.Neon, 0.18, f)
+				sp.Color = col:Lerp(Color3.new(1, 1, 1), 0.45)
+				mkMesh(sp, CFG.ASSETS.ConeMesh, Vector3.new(0.45, 2.2, 0.45))
+				local cf0 = CFrame.new(pos + Vector3.new(math.cos(a) * 1.4, -0.8, math.sin(a) * 1.4)) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, -0.45)
+				local cf1 = CFrame.new(pos + Vector3.new(math.cos(a) * 2.2, 0.95, math.sin(a) * 2.2)) * CFrame.Angles(0, -a, 0) * CFrame.Angles(0, 0, -0.55)
+				sp.CFrame = cf0
+				TweenService:Create(sp, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = cf1 }):Play()
+				task.delay(0.35, function()
+					if sp and sp.Parent then TweenService:Create(sp, TweenInfo.new(0.38), { Transparency = 1, CFrame = cf0 }):Play() end
+				end)
+			end
+			addBeamJump(pos, 0.8, 4.4, 0.65, col, 0.055, 0.18)
+			task.delay(0.8, function() if f and f.Parent then f:Destroy() end end)
+
+		elseif style == 4 then -- Cyber Glitch Cubes (8 spinning wireframe & neon cubes burst!)
+			local f = Instance.new("Folder", VFolder)
+			for i = 1, 8 do
+				local a = (i / 8) * 6.28318
+				local cCube = (i % 2 == 0) and mkWireCube(0.28, 0.03, col, f).P or mkPart(Vector3.new(0.35, 0.35, 0.35), Enum.Material.Neon, 0.2, f)
+				if i % 2 == 1 then cCube.Color = col end
+				cCube.CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * 0.8, 0.2, math.sin(a) * 0.8))
+				local targetCF = CFrame.new(pos + Vector3.new(math.cos(a) * 3.6, 1.4 + math.random() * 2.2, math.sin(a) * 3.6)) * CFrame.Angles(3, 4, 2)
+				TweenService:Create(cCube, TweenInfo.new(0.7, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { CFrame = targetCF, Transparency = 1 }):Play()
+			end
+			task.delay(0.75, function() if f and f.Parent then f:Destroy() end end)
+
+		elseif style == 5 then -- Portal Vortex (3 stacked rising rings!)
+			for k = 0, 2 do
+				task.delay(k * 0.08, function()
+					if not S.Unloaded then
+						local ring = mkBeamRing(0.8, 0.06, 0.20, col, VFolder); ring.P.CFrame = CFrame.new(pos)
+						pushJumpAnim({ Kind = "PortalRing", F = ring.P, Ring = ring, Pos = pos, R0 = 0.7, R1 = 4.2 - k * 0.7, H = 2.8 + k * 0.8, T = tick(), Dur = 0.65 })
+					end
+				end)
+			end
+
+		elseif style == 6 then -- Shockwave Dome (Translucent glowing hemisphere!)
+			local dome = mkPart(Vector3.new(1.5, 1.5, 1.5), Enum.Material.ForceField, 0.25, VFolder)
+			dome.Shape = Enum.PartType.Ball; dome.Color = col; dome.CFrame = CFrame.new(pos)
+			local tw = TweenService:Create(dome, TweenInfo.new(0.58, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.new(10.5, 10.5, 10.5), Transparency = 1 })
+			tw:Play(); tw.Completed:Connect(function() if dome and dome.Parent then dome:Destroy() end end)
+			addBeamJump(pos, 0.8, 5.2, 0.58, col, 0.06, 0.18)
+
+		elseif style == 7 then -- Double Helix Pillars (2 corkscrewing energy strands upward!)
+			local f, strands = Instance.new("Folder", VFolder), {}
+			for i = 1, 2 do
+				local o = mkPart(Vector3.new(0.18, 0.18, 0.18), Enum.Material.Neon, 0, f); o.Shape = Enum.PartType.Ball
+				local a0, a1 = Instance.new("Attachment", o), Instance.new("Attachment", o); a0.Position, a1.Position = Vector3.new(0, 0.1, 0), Vector3.new(0, -0.1, 0)
+				local tr = Instance.new("Trail", o); tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.LightEmission, tr.FaceCamera = a0, a1, 0.4, 0.9, true
+				tr.Transparency = NumberSequence.new(0.1, 1); strands[i] = { P = o, T = tr }
+			end
+			pushJumpAnim({ Kind = "Helix", F = f, Strands = strands, Pos = pos, T = tick(), Dur = 0.72 })
+
+		elseif style == 8 then -- Blood Pentagram
+			local cUse = Color3.fromRGB(255, 45, 70)
+			local penta = mkPentagram(0.8, 0.065, 0.065, cUse, VFolder, true); penta:SetCFrame(CFrame.new(pos))
+			penta:SetColor(cUse, Color3.fromRGB(255, 190, 200))
+			pushJumpAnim({ Kind = "Penta", F = penta.P, Penta = penta, Pos = pos, R0 = 0.8, R1 = 5.2, T = tick(), Dur = 0.9, Blood = true })
+
+		elseif style == 9 then -- Sakura / Petal Burst
+			local ep = mkPart(Vector3.new(2.0, 0.2, 2.0), Enum.Material.SmoothPlastic, 1, VFolder); ep.CFrame = CFrame.new(pos)
+			local pe = Instance.new("ParticleEmitter", ep)
+			pe.Texture, pe.LightEmission = CFG.ASSETS.GlowOrb, 0.8
+			pe.Color = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.4), col)
+			pe.Speed, pe.Lifetime, pe.SpreadAngle, pe.Acceleration = NumberRange.new(6, 12), NumberRange.new(0.7, 1.3), Vector2.new(65, 65), Vector3.new(0, -7, 0)
+			pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0) })
+			pe:Emit(22); addBeamJump(pos, 0.6, 4.4, 0.6, col, 0.05, 0.16)
+			task.delay(1.4, function() if ep and ep.Parent then ep:Destroy() end end)
+
+		elseif style == 10 then -- Sacred Mandala
+			local hx = mkHexagram(0.8, 0.06, 0.06, col, VFolder); hx:SetCFrame(CFrame.new(pos))
+			pushJumpAnim({ Kind = "Mandala", F = hx.P, Hex = hx, Pos = pos, R0 = 0.8, R1 = isLand and 3.6 or 4.9, T = tick(), Dur = isLand and 0.48 or 0.88 })
+		end
+	end
+
+	local lastFootT, footSide = 0, 1
+	function FX.spawnFootprint(r, hm, col)
+		local now = tick(); if now - lastFootT < 0.28 then return end
+		lastFootT = now; footSide = -footSide
+		if #Obj.Footprints >= 10 then local old = Obj.Footprints[1]; if old and old.Parent then old:Destroy() end; table.remove(Obj.Footprints, 1) end
+		local pos = (r.CFrame * CFrame.new(footSide * 0.45, -(feetOff(hm, r) - 0.04), 0)).Position
+		local fp = mkPart(Vector3.new(0.46, 0.03, 0.92), Enum.Material.Neon, 0.35, VFolder); fp.Color = col
+		local look = Vector3.new(r.CFrame.LookVector.X, 0, r.CFrame.LookVector.Z)
+		if look.Magnitude < 0.01 then look = Vector3.new(0, 0, -1) end
+		fp.CFrame = CFrame.lookAt(pos, pos + look); table.insert(Obj.Footprints, fp)
+		local tw = TweenService:Create(fp, TweenInfo.new(1.4), { Transparency = 1 })
+		tw:Play(); tw.Completed:Connect(function() if fp and fp.Parent then fp:Destroy() end end)
+	end
+
+	-- ==========================================
+	-- 2. MM2 PURE COSMETICS + CHARACTER ANIMATIONS
+	-- ==========================================
+	local function isKnifeTool(tool)
+		if not tool or not tool:IsA("Tool") then return false end
+		local nm = string.lower(tool.Name)
+		return string.find(nm, "knife") or string.find(nm, "blade") or string.find(nm, "scythe") or string.find(nm, "sword") or string.find(nm, "dagger") or tool:FindFirstChild("Knife") ~= nil
+	end
+	local function isGunTool(tool)
+		if not tool or not tool:IsA("Tool") then return false end
+		local nm = string.lower(tool.Name)
+		return string.find(nm, "gun") ~= nil or string.find(nm, "revolver") ~= nil or string.find(nm, "laser") ~= nil
+	end
+	local function getToolHandle(tool) return tool:FindFirstChild("Handle") or tool:FindFirstChildWhichIsA("BasePart") end
+
+	function FX.clearDualKnife() Obj.MM2_DualActive = false; if Obj.MM2_Dual and Obj.MM2_Dual.Parent then Obj.MM2_Dual:Destroy() end; Obj.MM2_Dual = nil end
+	function FX.clearHandFx()
+		for _, i in ipairs(Obj.MM2_HandFx) do if i and i.Parent then i:Destroy() end end; Obj.MM2_HandFx = {}
+		if Obj.MM2_KnifeOrbitRing and Obj.MM2_KnifeOrbitRing.P then Obj.MM2_KnifeOrbitRing.P:Destroy() end
+		Obj.MM2_KnifeOrbitRing, Obj.MM2_KnifeHandle = nil, nil
+	end
+	function FX.clearGunFx() for _, i in ipairs(Obj.MM2_GunFx) do if i and i.Parent then i:Destroy() end end; Obj.MM2_GunFx = {} end
+	function FX.clearCoins() for _, i in ipairs(Obj.MM2_Coins) do if i and i.Parent then i:Destroy() end end; Obj.MM2_Coins = {} end
+
+	function FX.restoreToolChams()
+		for part, info in pairs(Obj.MM2_OrigTool) do
+			if part and part.Parent then pcall(function() part.Material, part.Color, part.Transparency = info[1], info[2], info[3] end) end
+		end
+		Obj.MM2_OrigTool = {}
+	end
+
+	function FX.applyToolChams(tool, col)
+		if not tool then return end
+		for _, o in ipairs(tool:GetDescendants()) do
+			if o:IsA("BasePart") and o.Transparency < 0.95 then
+				if not Obj.MM2_OrigTool[o] then Obj.MM2_OrigTool[o] = { o.Material, o.Color, o.Transparency } end
+				o.Material = Enum.Material.ForceField
+				o.Color = col
+			end
+		end
+	end
+
+	function FX.spawnPixelDeath(pos, col)
+		local f = Instance.new("Folder", VFolder); f.Name = "Vexona_PixelBurst"
+		local palette = { col, col:Lerp(Color3.new(1, 1, 1), 0.55), Color3.fromRGB(255, 85, 165), Color3.fromRGB(90, 220, 255) }
+		for i = 1, 14 do
+			local sz = 0.22 + math.random() * 0.22
+			local cube = mkPart(Vector3.new(sz, sz, sz), Enum.Material.Neon, 0.08, f)
+			cube.Color = palette[(i % #palette) + 1]
+			local startP = pos + Vector3.new((math.random() - 0.5) * 1.4, (math.random() - 0.5) * 1.6, (math.random() - 0.5) * 1.4)
+			local endP = startP + Vector3.new((math.random() - 0.5) * 5.2, 2.2 + math.random() * 3.4, (math.random() - 0.5) * 5.2)
+			cube.CFrame = CFrame.new(startP) * CFrame.Angles(math.random() * 3, math.random() * 3, math.random() * 3)
+			TweenService:Create(cube, TweenInfo.new(0.85 + math.random() * 0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+				CFrame = CFrame.new(endP) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6),
+				Transparency = 1
+			}):Play()
+		end
+		task.delay(1.3, function() if f and f.Parent then f:Destroy() end end)
+	end
+
+	function FX.spawnImpact(handle, col)
+		local c = getCam(); if not c then return end
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { LP.Character, VFolder }
+		local res = workspace:Raycast(c.CFrame.Position, c.CFrame.LookVector * 140, params)
+		if res and res.Position then
+			local pos = res.Position + res.Normal * 0.08
+			local ring = mkBeamRing(0.25, 0.055, 0.16, col, VFolder)
+			ring.P.CFrame = CFrame.lookAt(pos, pos + res.Normal) * CFrame.Angles(math.pi / 2, 0, 0)
+			pushJumpAnim({ Kind = "Ring", F = ring.P, Ring = ring, R0 = 0.25, R1 = 2.1, T = tick(), Dur = 0.36 })
+			local sp = mkPart(Vector3.new(0.3, 0.3, 0.3), Enum.Material.SmoothPlastic, 1, VFolder); sp.CFrame = CFrame.new(pos)
+			local pe = Instance.new("ParticleEmitter", sp)
+			pe.Texture, pe.Color, pe.LightEmission = CFG.ASSETS.StarSpark, ColorSequence.new(Color3.new(1, 1, 1), col), 0.85
+			pe.Speed, pe.Lifetime, pe.SpreadAngle = NumberRange.new(4, 9), NumberRange.new(0.2, 0.45), Vector2.new(180, 180)
+			pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0) })
+			pe:Emit(10); task.delay(0.55, function() if sp and sp.Parent then sp:Destroy() end end)
+		end
+	end
+
+	local flashHitmarkerFn = nil
+	local updateShootBtnFn = nil
+
+	-- Watch nearby player deaths for purely cosmetic PixelDeath & KillSFX
+	local function watchPlayerDeaths(plr)
+		if plr == LP then return end
+		local function onChar(ch)
+			local hum = ch:WaitForChild("Humanoid", 5); if not hum then return end
+			local dc = hum.Died:Connect(function()
+				if S.Unloaded or not (S.MM2_KillSFX or S.MM2_PixelDeath) then return end
+				local r = ch:FindFirstChild("HumanoidRootPart")
+				local myR = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+				if r and myR and (r.Position - myR.Position).Magnitude <= 85 then
+					if S.MM2_PixelDeath then FX.spawnPixelDeath(r.Position, getCol()) end
+					if S.MM2_KillSFX then
+						local ks = CFG.KillSounds[S.KillSfxIdx]
+						if ks then playSound(ks[2], ks[3], ks[4]) end
+					end
+					if S.MM2_Hitmarker and flashHitmarkerFn then flashHitmarkerFn(true) end
+				end
+			end)
+			table.insert(Obj.DeathConns, dc)
+		end
+		if plr.Character then task.spawn(onChar, plr.Character) end
+		addConn(plr.CharacterAdded:Connect(onChar))
+	end
+	for _, p in ipairs(Players:GetPlayers()) do watchPlayerDeaths(p) end
+	addConn(Players.PlayerAdded:Connect(watchPlayerDeaths))
+
+	local function attachSoftWeaponFx(part, col, bucket)
+		local a0, a1 = Instance.new("Attachment", part), Instance.new("Attachment", part)
+		local len = math.max(part.Size.Y, part.Size.Z, 1.1) * 0.45
+		a0.Position, a1.Position = Vector3.new(0, len, 0), Vector3.new(0, -len, 0)
+		local tr = Instance.new("Trail", part)
+		tr.Name, tr.Attachment0, tr.Attachment1 = "Vexona_SoftTrail", a0, a1
+		tr.Lifetime, tr.MinLength, tr.LightEmission, tr.LightInfluence = 0.28, 0.05, 0.28, 0.4
+		tr.Color, tr.Transparency = ColorSequence.new(col), NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.48), NumberSequenceKeypoint.new(1, 1) })
+		tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.78), NumberSequenceKeypoint.new(1, 0) })
+		local pe = Instance.new("ParticleEmitter", part)
+		pe.Name, pe.Texture, pe.LightEmission, pe.Rate = "Vexona_SoftSpark", CFG.ASSETS.StarSpark, 0.35, 6
+		pe.Speed, pe.Lifetime, pe.Color = NumberRange.new(0.3, 1.0), NumberRange.new(0.3, 0.55), ColorSequence.new(col)
+		pe.Transparency, pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) }), NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.12), NumberSequenceKeypoint.new(1, 0) })
+		table.insert(bucket, a0); table.insert(bucket, a1); table.insert(bucket, tr); table.insert(bucket, pe)
+	end
+
+	local function attachBladeEdge(target, col, bucket)
+		local hl = Instance.new("Highlight", target)
+		hl.Name, hl.FillTransparency, hl.OutlineTransparency, hl.OutlineColor = "Vexona_BladeEdge", 1, 0.18, col
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded; table.insert(bucket, hl)
+	end
+
+	function FX.spawnEquipBurst(pos, col)
+		addBeamJump(pos, 0.25, 2.2, 0.38, col, 0.05, 0.16)
+		local ep = mkPart(Vector3.new(0.6, 0.6, 0.6), Enum.Material.SmoothPlastic, 1, VFolder); ep.CFrame = CFrame.new(pos)
+		local pe = Instance.new("ParticleEmitter", ep)
+		pe.Texture, pe.Color, pe.LightEmission = CFG.ASSETS.StarSpark, ColorSequence.new(col, Color3.new(1, 1, 1)), 0.7
+		pe.Speed, pe.Lifetime, pe.SpreadAngle = NumberRange.new(3, 7), NumberRange.new(0.25, 0.55), Vector2.new(180, 180)
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0) })
+		pe:Emit(10); task.delay(0.65, function() if ep and ep.Parent then ep:Destroy() end end)
+	end
+
+	function FX.spawnGunTracer(handle, col)
+		local p = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, VFolder); p.CFrame = handle.CFrame
+		local a0, a1 = Instance.new("Attachment", p), Instance.new("Attachment", p)
+		local dir = (getCam() and getCam().CFrame.LookVector or handle.CFrame.LookVector)
+		a0.WorldPosition, a1.WorldPosition = handle.Position, handle.Position + dir * 42
+		local b = Instance.new("Beam", p); b.Attachment0, b.Attachment1, b.FaceCamera, b.LightEmission, b.LightInfluence = a0, a1, true, 0.9, 0
+		b.Width0, b.Width1, b.Color = 0.16, 0.03, ColorSequence.new(Color3.new(1, 1, 1), col)
+		b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.85) })
+		task.delay(0.08, function() if b and b.Parent then b.Transparency = NumberSequence.new(0.7) end end)
+		task.delay(0.18, function() if p and p.Parent then p:Destroy() end end)
+	end
+
+	function FX.spawnSlashBurst(ch, col)
+		local r = ch and ch:FindFirstChild("HumanoidRootPart"); if not r then return end
+		local p = mkPart(Vector3.new(0.1, 0.1, 0.1), Enum.Material.SmoothPlastic, 1, VFolder)
+		local cf0 = r.CFrame * CFrame.new(0, 0.2, -2.2) * CFrame.Angles(0, 0, math.rad(math.random(-28, 28))); p.CFrame = cf0
+		local a0, a1 = Instance.new("Attachment", p), Instance.new("Attachment", p)
+		a0.CFrame, a1.CFrame = CFrame.new(-2.1, 0, 0.7) * CFrame.Angles(0, -0.8, 0), CFrame.new(2.1, 0, 0.7) * CFrame.Angles(0, 0.8, 0)
+		local b = Instance.new("Beam", p); b.Attachment0, b.Attachment1, b.CurveSize0, b.CurveSize1 = a0, a1, 1.6, 1.6
+		b.Segments, b.FaceCamera, b.LightEmission, b.LightInfluence, b.Width0, b.Width1 = 20, true, 0.8, 0, 0.05, 0.42
+		b.Color, b.Transparency = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.45), col), NumberSequence.new(0.2)
+		local tw = TweenService:Create(p, TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { CFrame = cf0 * CFrame.new(0, 0, -2.4) })
+		tw:Play(); task.delay(0.14, function() if b and b.Parent then b.Transparency = NumberSequence.new(0.7) end end)
+		tw.Completed:Connect(function() if p and p.Parent then p:Destroy() end end)
+	end
+
+	local toolActConn
+	function FX.refreshMM2Tools(isNewEquip)
+		FX.clearDualKnife(); FX.clearHandFx(); FX.clearGunFx(); FX.restoreToolChams()
+		if toolActConn then toolActConn:Disconnect(); toolActConn = nil end
+		if updateShootBtnFn then updateShootBtnFn() end
+		local ch = LP.Character; if not ch then return end
+		local tool = ch:FindFirstChildOfClass("Tool"); if not tool then return end
+		local col = getCol()
+		if S.MM2_ToolChams then FX.applyToolChams(tool, col) end
+		if isKnifeTool(tool) then
+			local handle = getToolHandle(tool); if not handle then return end
+			if isNewEquip and S.MM2_EquipBurst then FX.spawnEquipBurst(handle.Position, col) end
+			if S.MM2_HandGlow then attachSoftWeaponFx(handle, col, Obj.MM2_HandFx) end
+			if S.MM2_BladeEdge then attachBladeEdge(tool, col, Obj.MM2_HandFx) end
+			if S.MM2_KnifeOrbit then Obj.MM2_KnifeHandle = handle; Obj.MM2_KnifeOrbitRing = mkBeamRing(0.75, 0.04, 0.14, col, VFolder) end
+			toolActConn = tool.Activated:Connect(function()
+				if S.Unloaded then return end
+				if S.MM2_SlashBurst then FX.spawnSlashBurst(ch, getCol()) end
+				if S.MM2_ShootSFX then local ss = CFG.ShootSounds[S.ShootSfxIdx]; if ss then playSound(ss[2], ss[3], ss[4]) end end
+				if S.MM2_Hitmarker and flashHitmarkerFn then flashHitmarkerFn(false) end
+			end)
+			if S.MM2_DualKnife then
+				local rightHand = ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")
+				local leftHand  = ch:FindFirstChild("LeftHand")  or ch:FindFirstChild("Left Arm")
+				if rightHand and leftHand then
+					local rightGrip, leftGripAtt = rightHand:FindFirstChild("RightGrip"), leftHand:FindFirstChild("LeftGripAttachment")
+					local leftC0 = leftGripAtt and leftGripAtt.CFrame or (CFrame.new(0, -1, 0) * CFrame.Angles(-math.pi / 2, 0, 0))
+					local gripC1 = rightGrip and rightGrip.C1 or tool.Grip
+					local holder = Instance.new("Model"); holder.Name = "Vexona_DualKnife"
+					local okH, fakeH = pcall(function() return handle:Clone() end)
+					if okH and fakeH then
+						for _, child in ipairs(fakeH:GetChildren()) do if child:IsA("Script") or child:IsA("LocalScript") or child:IsA("TouchTransmitter") or child:IsA("JointInstance") or child:IsA("Sound") or child:IsA("Light") then child:Destroy() end end
+						fakeH.Name = "Vexona_DKHandle"
+						fakeH.Anchored, fakeH.CanCollide, fakeH.CanTouch, fakeH.CanQuery, fakeH.CastShadow, fakeH.Massless = false, false, false, false, false, true
+						fakeH.CFrame = leftHand.CFrame * leftC0 * gripC1:Inverse(); fakeH.Parent = holder
+						local mw = Instance.new("Weld", fakeH); mw.Part0, mw.Part1, mw.C0, mw.C1 = leftHand, fakeH, leftC0, gripC1
+						for _, desc in ipairs(tool:GetDescendants()) do
+							if desc:IsA("BasePart") and desc ~= handle and desc.Transparency < 1 then
+								local okC, cl = pcall(function() return desc:Clone() end)
+								if okC and cl then
+									for _, child in ipairs(cl:GetChildren()) do if child:IsA("Script") or child:IsA("LocalScript") or child:IsA("TouchTransmitter") or child:IsA("JointInstance") or child:IsA("Sound") or child:IsA("Light") then child:Destroy() end end
+									cl.Name = "Vexona_DKPart"
+									cl.Anchored, cl.CanCollide, cl.CanTouch, cl.CanQuery, cl.CastShadow, cl.Massless = false, false, false, false, false, true
+									local rel = handle.CFrame:ToObjectSpace(desc.CFrame); cl.CFrame = fakeH.CFrame * rel; cl.Parent = holder
+									local w = Instance.new("Weld", cl); w.Part0, w.Part1, w.C0 = fakeH, cl, rel
+								end
+							end
+						end
+						holder.Parent = ch; Obj.MM2_Dual = holder; Obj.MM2_DualActive = true
+						if S.MM2_HandGlow then attachSoftWeaponFx(fakeH, col, Obj.MM2_HandFx) end
+						if S.MM2_BladeEdge then attachBladeEdge(holder, col, Obj.MM2_HandFx) end
+					end
+				end
+			end
+		elseif isGunTool(tool) then
+			local handle = getToolHandle(tool); if not handle then return end
+			if isNewEquip and S.MM2_EquipBurst then FX.spawnEquipBurst(handle.Position, col) end
+			if S.MM2_GunGlow then attachSoftWeaponFx(handle, col, Obj.MM2_GunFx) end
+			toolActConn = tool.Activated:Connect(function()
+				if S.Unloaded then return end
+				if S.MM2_GunTracer then FX.spawnGunTracer(handle, getCol()) end
+				if S.MM2_ImpactFX then FX.spawnImpact(handle, getCol()) end
+				if S.MM2_ShootSFX then local ss = CFG.ShootSounds[S.ShootSfxIdx]; if ss then playSound(ss[2], ss[3], ss[4]) end end
+				if S.MM2_Hitmarker and flashHitmarkerFn then flashHitmarkerFn(false) end
+			end)
+		end
+	end
+
+	-- Stepped: Dual Knife Arm Mirror + Cosmetic Body Animations (Dynamic Lean / Jump Flip / Hover Bob)
+	local jumpFlipStart, curLeanX, curLeanZ = 0, 0, 0
+	addConn(RunService.Stepped:Connect(function(_, dt)
+		if S.Unloaded then return end
+		local ch = LP.Character; if not ch then return end
+
+		-- 1. Dual Knife Left Arm Mirror
+		if S.MM2_DualKnife and Obj.MM2_DualActive then
+			local rUA, lUA = ch:FindFirstChild("RightUpperArm"), ch:FindFirstChild("LeftUpperArm")
+			if rUA and lUA then
+				local rS, lS = rUA:FindFirstChild("RightShoulder"), lUA:FindFirstChild("LeftShoulder")
+				if rS and lS then lS.Transform = mirrorCF(rS.Transform) end
+				local rLA, lLA = ch:FindFirstChild("RightLowerArm"), ch:FindFirstChild("LeftLowerArm")
+				if rLA and lLA then local rE, lE = rLA:FindFirstChild("RightElbow"), lLA:FindFirstChild("LeftElbow"); if rE and lE then lE.Transform = mirrorCF(rE.Transform) end end
+				local rH, lH = ch:FindFirstChild("RightHand"), ch:FindFirstChild("LeftHand")
+				if rH and lH then local rW, lW = rH:FindFirstChild("RightWrist"), lH:FindFirstChild("LeftWrist"); if rW and lW then lW.Transform = mirrorCF(rW.Transform) end end
+			else
+				local torso = ch:FindFirstChild("Torso")
+				if torso then local rS, lS = torso:FindFirstChild("Right Shoulder"), torso:FindFirstChild("Left Shoulder"); if rS and lS then lS.Transform = mirrorCF(rS.Transform) end end
+			end
+		end
+
+		-- 2. Cosmetic Character Animations (Pure visual RootJoint Transform)
+		if S.AnimLean or S.AnimJumpFlip or S.AnimHoverBob then
+			local r = ch:FindFirstChild("HumanoidRootPart")
+			local lower = ch:FindFirstChild("LowerTorso")
+			local rootJoint = (lower and lower:FindFirstChild("Root")) or (r and r:FindFirstChild("RootJoint"))
+			if r and rootJoint then
+				local extra = CFrame.new()
+				if S.AnimHoverBob then
+					extra = extra * CFrame.new(0, math.sin(tick() * 3.0) * 0.22, 0)
+				end
+				if S.AnimLean then
+					local locVel = r.CFrame:VectorToObjectSpace(r.AssemblyLinearVelocity)
+					local tX = math.clamp(locVel.Z * 0.011, -0.22, 0.22)
+					local tZ = math.clamp(-locVel.X * 0.014, -0.24, 0.24)
+					curLeanX = curLeanX + (tX - curLeanX) * math.clamp(dt * 10, 0, 1)
+					curLeanZ = curLeanZ + (tZ - curLeanZ) * math.clamp(dt * 10, 0, 1)
+					extra = extra * CFrame.Angles(curLeanX, 0, curLeanZ)
+				end
+				if S.AnimJumpFlip and jumpFlipStart > 0 then
+					local a = (tick() - jumpFlipStart) / 0.52
+					if a < 1 then
+						extra = extra * CFrame.Angles(-a * math.pi * 2, 0, 0)
+					else
+						jumpFlipStart = 0
+					end
+				end
+				rootJoint.Transform = rootJoint.Transform * extra
+			end
+		end
+	end))
+
+	addConn(workspace.ChildAdded:Connect(function(inst)
+		if not S.MM2_FlyAura or S.Unloaded then return end
+		task.defer(function()
+			if not inst or not inst.Parent then return end
+			local nm = string.lower(inst.Name)
+			if not (string.find(nm, "throwingknife") or string.find(nm, "thrown") or (string.find(nm, "knife") and not inst:IsA("Tool"))) then return end
+			local part = inst:IsA("BasePart") and inst or inst:FindFirstChildWhichIsA("BasePart", true)
+			if not part or part:FindFirstChild("Vexona_FlyTrail") then return end
+			local col = getCol()
+			local a0, a1 = Instance.new("Attachment", part), Instance.new("Attachment", part); a0.Position, a1.Position = Vector3.new(0, 0.6, 0), Vector3.new(0, -0.6, 0)
+			local tr = Instance.new("Trail", part); tr.Name, tr.Attachment0, tr.Attachment1 = "Vexona_FlyTrail", a0, a1
+			tr.Lifetime, tr.MinLength, tr.LightEmission = 0.55, 0.04, 0.65
+			tr.Color = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.35), col)
+			tr.Transparency, tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) }), NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.15), NumberSequenceKeypoint.new(1, 0) })
+			local pe = Instance.new("ParticleEmitter", part); pe.Texture, pe.LightEmission, pe.Rate = CFG.ASSETS.StarSpark, 0.65, 28
+			pe.Speed, pe.Lifetime, pe.Color = NumberRange.new(1, 3), NumberRange.new(0.3, 0.55), ColorSequence.new(col)
+			pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.22), NumberSequenceKeypoint.new(1, 0) })
+		end)
+	end))
+
+	local lastCoinScan = 0
+	local function scanCoins()
+		if not S.MM2_CoinGlow or S.Unloaded then return end
+		local now = tick(); if now - lastCoinScan < 1.2 then return end; lastCoinScan = now
+		local ch = LP.Character; local r = ch and ch:FindFirstChild("HumanoidRootPart")
+		local container = r and workspace:FindFirstChild("CoinContainer", true); if not container then return end
+		local col, count = getCol(), 0
+		for _, cObj in ipairs(container:GetChildren()) do
+			if count >= 12 then break end
+			local cp = cObj:IsA("BasePart") and cObj or cObj:FindFirstChildWhichIsA("BasePart")
+			if cp and (cp.Position - r.Position).Magnitude < 46 then
+				count = count + 1
+				if not cp:FindFirstChild("Vexona_CoinSpark") then
+					local pe = Instance.new("ParticleEmitter", cp)
+					pe.Name, pe.Texture, pe.LightEmission, pe.Rate = "Vexona_CoinSpark", CFG.ASSETS.StarSpark, 0.6, 5
+					pe.Speed, pe.Lifetime, pe.Color = NumberRange.new(0.5, 1.4), NumberRange.new(0.5, 0.85), ColorSequence.new(col)
+					pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.20), NumberSequenceKeypoint.new(1, 0) }); table.insert(Obj.MM2_Coins, pe)
+				end
+			end
+		end
+	end
+
+	addConn(LP.Idled:Connect(function()
+		if S.AntiAFK and not S.Unloaded then pcall(function() VirtualUser:CaptureController(); VirtualUser:ClickButton2(Vector2.new()) end) end
+	end))
+
+	-- // 12 ADVANCED SKY & ATMOSPHERE THEMES (Glowing Horizon like video_1.mp4!)
+	function FX.restoreBlooms()
+		for b, en in pairs(Obj.DisabledBlooms) do if b and b.Parent then pcall(function() b.Enabled = en end) end end; Obj.DisabledBlooms = {}
+	end
+	function FX.clearSky()
+		for _, x in ipairs(Obj.SkyFx) do if x and x.Parent then x:Destroy() end end
+		Obj.SkyFx = {}; FX.restoreBlooms()
+		for k, v in pairs(OrigL) do if k ~= "FOV" and k ~= "GlobalShadows" and k ~= "MouseIcon" and k ~= "MaxZoom" then Lighting[k] = v end end
+	end
+	local function addAtmo(dens, off, col, decay, glare, haze)
+		local at = Instance.new("Atmosphere", Lighting)
+		at.Density, at.Offset, at.Color, at.Decay, at.Glare, at.Haze = dens, off, col, decay, glare, haze
+		table.insert(Obj.SkyFx, at)
+	end
+	local function addSkyTex(tex)
+		local sk = Instance.new("Sky", Lighting)
+		sk.SkyboxBk, sk.SkyboxDn, sk.SkyboxFt, sk.SkyboxLf, sk.SkyboxRt, sk.SkyboxUp = tex.Bk, tex.Dn, tex.Ft, tex.Lf, tex.Rt, tex.Up
+		sk.StarCount = 4000; table.insert(Obj.SkyFx, sk)
+	end
+	function FX.applyLighting()
+		FX.clearSky()
+		local idx = S.SkyIdx
+		if idx > 1 then
+			if not S.NoBloom then local b = Instance.new("BloomEffect", Lighting); b.Intensity, b.Size, b.Threshold = 0.26, 16, 1.35; table.insert(Obj.SkyFx, b) end
+			local cc = Instance.new("ColorCorrectionEffect", Lighting); table.insert(Obj.SkyFx, cc)
+			if idx == 2 then -- Yandero Horizon (Exact black starry sky + glowing blue horizon band!)
+				Lighting.ClockTime, Lighting.Brightness = 0.15, 1.15
+				Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(35, 58, 120), Color3.fromRGB(58, 102, 185)
+				addAtmo(0.32, 0.22, Color3.fromRGB(70, 145, 255), Color3.fromRGB(12, 22, 55), 0.35, 1.8)
+				cc.TintColor, cc.Contrast = Color3.fromRGB(215, 232, 255), 0.12
+				local sk = Instance.new("Sky", Lighting); sk.StarCount = 5000; table.insert(Obj.SkyFx, sk)
+			elseif idx == 3 then -- Cyber Sunset
+				Lighting.ClockTime, Lighting.Brightness = 17.85, 1.85
+				Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(120, 55, 130), Color3.fromRGB(215, 95, 140)
+				addAtmo(0.36, 0.15, Color3.fromRGB(255, 95, 165), Color3.fromRGB(65, 25, 110), 0.45, 2.2)
+				cc.Saturation, cc.Contrast = 0.22, 0.1
+			elseif idx == 4 then -- Purple Nebula
+				addSkyTex(CFG.SKYBOXES.Nebula)
+				Lighting.ClockTime, Lighting.Brightness = 0, 1.35
+				Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(115, 55, 170), Color3.fromRGB(150, 75, 215)
+				addAtmo(0.28, 0.1, Color3.fromRGB(145, 70, 235), Color3.fromRGB(40, 12, 75), 0.2, 1.4)
+				cc.TintColor, cc.Saturation = Color3.fromRGB(235, 205, 255), 0.18
+			elseif idx == 5 then -- Pink Anime
+				addSkyTex(CFG.SKYBOXES.PinkAnime)
+				Lighting.ClockTime, Lighting.Brightness = 17.4, 2.1
+				Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(175, 120, 155), Color3.fromRGB(215, 145, 190)
+				addAtmo(0.26, 0.18, Color3.fromRGB(255, 165, 215), Color3.fromRGB(120, 65, 110), 0.25, 1.4)
+				cc.TintColor, cc.Saturation = Color3.fromRGB(255, 230, 245), 0.16
+			elseif idx == 6 then -- Night Galaxy
+				addSkyTex(CFG.SKYBOXES.NightGalaxy)
+				Lighting.ClockTime, Lighting.Brightness = 0, 1.2
+				Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(48, 62, 110), Color3.fromRGB(70, 95, 155)
+				addAtmo(0.25, 0.2, Color3.fromRGB(65, 110, 210), Color3.fromRGB(14, 18, 42), 0.2, 1.2)
+			elseif idx == 7 then -- Emerald Aurora
+				Lighting.ClockTime, Lighting.Brightness = 0.2, 1.15
+				Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(28, 88, 78), Color3.fromRGB(45, 155, 130)
+				addAtmo(0.32, 0.2, Color3.fromRGB(55, 235, 175), Color3.fromRGB(10, 38, 42), 0.3, 1.7)
+				local sk = Instance.new("Sky", Lighting); sk.StarCount = 4500; table.insert(Obj.SkyFx, sk)
+			elseif idx == 8 then -- Blood Moon
+				Lighting.ClockTime, Lighting.Brightness = 0, 1.1
+				Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(95, 28, 38), Color3.fromRGB(145, 38, 55)
+				addAtmo(0.34, 0.15, Color3.fromRGB(220, 42, 65), Color3.fromRGB(45, 8, 16), 0.35, 1.8)
+				cc.TintColor, cc.Contrast = Color3.fromRGB(255, 200, 208), 0.14
+				local sk = Instance.new("Sky", Lighting); sk.StarCount = 3500; table.insert(Obj.SkyFx, sk)
+			elseif idx == 9 then -- Golden Heaven
+				Lighting.ClockTime, Lighting.Brightness = 6.4, 2.35
+				Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(185, 155, 110), Color3.fromRGB(245, 210, 145)
+				addAtmo(0.3, 0.25, Color3.fromRGB(255, 220, 135), Color3.fromRGB(150, 110, 65), 0.45, 1.6)
+				cc.TintColor = Color3.fromRGB(255, 244, 220)
+			elseif idx == 10 then -- White Storm
+				addSkyTex(CFG.SKYBOXES.WhiteStorm)
+				Lighting.ClockTime, Lighting.Brightness = 12, 2.4
+				Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(205, 212, 225), Color3.fromRGB(228, 234, 245)
+				addAtmo(0.42, 0.05, Color3.fromRGB(235, 240, 250), Color3.fromRGB(190, 200, 215), 0.15, 2.2)
+				cc.Saturation = -0.35
+			elseif idx == 11 then -- Assensia Dark
+				Lighting.ClockTime, Lighting.Brightness = 0, 0.88
+				Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(35, 35, 42), Color3.fromRGB(55, 55, 65)
+				addAtmo(0.35, 0.05, Color3.fromRGB(16, 16, 22), Color3.fromRGB(5, 5, 8), 0, 1.5)
+				cc.Saturation, cc.Contrast = -0.25, 0.15
+				local sk = Instance.new("Sky", Lighting); sk.StarCount = 3500; table.insert(Obj.SkyFx, sk)
+			elseif idx == 12 then -- Void Eclipse
+				Lighting.ClockTime, Lighting.Brightness = 0, 0.95
+				Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(48, 28, 72), Color3.fromRGB(85, 45, 135)
+				addAtmo(0.3, 0.25, Color3.fromRGB(125, 70, 255), Color3.fromRGB(8, 5, 18), 0.4, 2.0)
+				local sk = Instance.new("Sky", Lighting); sk.StarCount = 5000; table.insert(Obj.SkyFx, sk)
+			end
+		end
+		if S.FogGlow then Lighting.FogColor, Lighting.FogStart, Lighting.FogEnd = getCol(), 45, 320 end
+		if S.Fullbright then Lighting.Brightness, Lighting.ClockTime, Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.FogEnd = 2.5, 14, Color3.fromRGB(195, 198, 210), Color3.fromRGB(215, 218, 228), 100000 end
+		if S.CustomTime then Lighting.ClockTime = S.TimeHour end
+		if S.NoBloom then
+			for _, inst in ipairs(Lighting:GetChildren()) do if inst:IsA("BloomEffect") or inst:IsA("SunRaysEffect") then Obj.DisabledBlooms[inst] = inst.Enabled; inst.Enabled = false end end
+		end
+		Lighting.GlobalShadows = not S.FPSBoost and OrigL.GlobalShadows
+	end
+
+	local function updateStretchBind()
+		pcall(function() RunService:UnbindFromRenderStep("VexonaStretchRes") end)
+		if S.Stretch and not S.Unloaded then
+			RunService:BindToRenderStep("VexonaStretchRes", Enum.RenderPriority.Camera.Value + 1, function()
+				local c = getCam(); if c and S.Stretch then c.CFrame = c.CFrame * CFrame.new(0, 0, 0, 1, 0, 0, 0, S.StretchVal, 0, 0, 0, 1) end
+			end)
+		end
+	end
+
+	local stateConn, childAddConn, childRemConn
+	local inAir = false
+	local function bindChar(ch)
+		if stateConn then stateConn:Disconnect() end
+		if childAddConn then childAddConn:Disconnect() end
+		if childRemConn then childRemConn:Disconnect() end
+		Obj.OrigChar, Obj.OrigHead, Obj.OrigLeg = {}, {}, {}
+		inAir = false
+		local hum = ch:WaitForChild("Humanoid", 5); if not hum then return end
+		task.delay(0.3, function()
+			if S.Unloaded then return end
+			if S.Korblox then FX.korblox() end
+			if S.Headless then FX.headless() end
+			if S.SelfChams then FX.chams(getCol()) end
+			if S.Outline then FX.outline(true) end
+			if S.NeonEyes then FX.eyes(true) end
+			if S.WireHorns then FX.wireHorns(true) end
+			if S.EnergyScythe then FX.energyScythe(true) end
+			FX.refreshMM2Tools(false)
+		end)
+		childAddConn = ch.ChildAdded:Connect(function(child) if child:IsA("Tool") then task.defer(function() FX.refreshMM2Tools(true) end) end end)
+		childRemConn = ch.ChildRemoved:Connect(function(child) if child:IsA("Tool") then task.defer(function() FX.refreshMM2Tools(false) end) end end)
+		stateConn = hum.StateChanged:Connect(function(_, ns)
+			local r = ch:FindFirstChild("HumanoidRootPart"); if not r then return end
+			if ns == Enum.HumanoidStateType.Jumping then
+				inAir = true
+				if S.AnimJumpFlip then jumpFlipStart = tick() end
+				if S.JumpVFX then FX.triggerJump(r.Position - Vector3.new(0, feetOff(hum, r) - 0.08, 0), getCol(), false) end
+			elseif ns == Enum.HumanoidStateType.Landed then
+				inAir = false
+				if S.LandWave then FX.triggerJump(r.Position - Vector3.new(0, feetOff(hum, r) - 0.08, 0), getCol(), true) end
+			end
+		end)
+	end
+	if LP.Character then task.spawn(bindChar, LP.Character) end
+	addConn(LP.CharacterAdded:Connect(bindChar))
+
+	-- ==========================================
+	-- 3. VEXONA v8.0 UI + CONFIG
+	-- ==========================================
+	local UI = {
+		Tabs = {}, ActiveTab = nil, ToggleRefs = {}, CycleLbls = {},
+		CycleItems = {}, SliderFills = {}, ModuleNames = {},
+		CursorParts = {}, CursorStrokes = {}, DynBars = {}, WaveBars = {},
+	}
+
+	local Gui = Instance.new("ScreenGui")
+	Gui.Name = "VEXONA_UI"; Gui.ResetOnSpawn = false; Gui.IgnoreGuiInset = true
+	Gui.DisplayOrder = 999999; Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local okMount = pcall(function()
+		local cg = game:GetService("CoreGui"); if cg:FindFirstChild(Gui.Name) then cg[Gui.Name]:Destroy() end; Gui.Parent = cg
+	end)
+	if not okMount or not Gui.Parent then
+		local pg = LP:WaitForChild("PlayerGui"); if pg:FindFirstChild(Gui.Name) then pg[Gui.Name]:Destroy() end; Gui.Parent = pg
+	end
+
+	local function cr(p, r) local c = Instance.new("UICorner", p); c.CornerRadius = UDim.new(0, r); return c end
+	local function st(p, t, c, tr) local s = Instance.new("UIStroke", p); s.Thickness, s.Color, s.Transparency = t, c, tr or 0; return s end
+	local function pad(p, l, r, t, b) local u = Instance.new("UIPadding", p); u.PaddingLeft, u.PaddingRight, u.PaddingTop, u.PaddingBottom = UDim.new(0, l), UDim.new(0, r), UDim.new(0, t), UDim.new(0, b) end
+
+	-- HUD & Wave Graph
+	local HudBox = Instance.new("Frame", Gui)
+	HudBox.AnchorPoint, HudBox.Position, HudBox.Size, HudBox.AutomaticSize, HudBox.BackgroundTransparency = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 6), UDim2.new(0, 0, 0, 52), Enum.AutomaticSize.X, 1
+	local HudLay = Instance.new("UIListLayout", HudBox); HudLay.HorizontalAlignment, HudLay.Padding = Enum.HorizontalAlignment.Center, UDim.new(0, 4)
+
+	local function applyHudPos()
+		if S.HudPosIdx == 1 then HudBox.AnchorPoint, HudBox.Position, HudLay.HorizontalAlignment = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 6), Enum.HorizontalAlignment.Center
+		elseif S.HudPosIdx == 2 then HudBox.AnchorPoint, HudBox.Position, HudLay.HorizontalAlignment = Vector2.new(0, 0), UDim2.new(0, 12, 0, 52), Enum.HorizontalAlignment.Left
+		else HudBox.AnchorPoint, HudBox.Position, HudLay.HorizontalAlignment = Vector2.new(1, 0), UDim2.new(1, -12, 0, 52), Enum.HorizontalAlignment.Right end
+	end
+
+	local function mkHudRow(h)
+		local pill = Instance.new("Frame", HudBox)
+		pill.Size, pill.AutomaticSize, pill.BackgroundColor3, pill.BackgroundTransparency = UDim2.new(0, 0, 0, h), Enum.AutomaticSize.X, Color3.fromRGB(10, 11, 16), 0.15; cr(pill, 7)
+		local sk = st(pill, 1.1, getCol(), 0.42); pad(pill, 10, 10, 0, 0)
+		local lbl = Instance.new("TextLabel", pill); lbl.Size, lbl.AutomaticSize, lbl.BackgroundTransparency = UDim2.new(0, 0, 1, 0), Enum.AutomaticSize.X, 1
+		lbl.Font, lbl.TextSize, lbl.RichText, lbl.TextColor3 = Enum.Font.GothamSemibold, 11, true, Color3.fromRGB(238, 242, 252); return pill, lbl, sk
+	end
+	local HudR1, HudT1, HudS1 = mkHudRow(23)
+	local HudR2, HudT2, HudS2 = mkHudRow(21)
+
+	local WaveBox = Instance.new("Frame", Gui)
+	WaveBox.AnchorPoint, WaveBox.Position, WaveBox.Size, WaveBox.BackgroundTransparency = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -46), UDim2.new(0, 150, 0, 26), 1
+	local waveHistory = {}
+	for i = 1, 25 do
+		waveHistory[i] = 0
+		local dot = Instance.new("Frame", WaveBox)
+		dot.AnchorPoint, dot.Position = Vector2.new(0.5, 1), UDim2.new(0, (i - 1) * 6 + 3, 1, 0)
+		dot.Size, dot.BackgroundColor3, dot.BackgroundTransparency, dot.BorderSizePixel = UDim2.new(0, 4, 0, 2), getCol(), 0.18, 0; cr(dot, 2); UI.WaveBars[i] = dot
+	end
+
+	local ArrBox = Instance.new("Frame", Gui)
+	ArrBox.AnchorPoint, ArrBox.Position, ArrBox.Size, ArrBox.AutomaticSize, ArrBox.BackgroundTransparency, ArrBox.Visible = Vector2.new(1, 0), UDim2.new(1, -12, 0, 106), UDim2.new(0, 150, 0, 0), Enum.AutomaticSize.Y, 1, false
+	local ArrLay = Instance.new("UIListLayout", ArrBox); ArrLay.HorizontalAlignment, ArrLay.Padding = Enum.HorizontalAlignment.Right, UDim.new(0, 3)
+
+	local SpeedPill = Instance.new("Frame", Gui)
+	SpeedPill.AnchorPoint, SpeedPill.Position, SpeedPill.Size, SpeedPill.BackgroundColor3, SpeedPill.BackgroundTransparency, SpeedPill.Visible = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -14), UDim2.new(0, 86, 0, 24), Color3.fromRGB(10, 11, 16), 0.18, false
+	cr(SpeedPill, 7); local SpeedStr = st(SpeedPill, 1.1, getCol(), 0.4)
+	local SpeedTxt = Instance.new("TextLabel", SpeedPill); SpeedTxt.Size, SpeedTxt.BackgroundTransparency, SpeedTxt.Font, SpeedTxt.TextSize, SpeedTxt.TextColor3, SpeedTxt.Text = UDim2.new(1, 0, 1, 0), 1, Enum.Font.GothamBold, 11, Color3.fromRGB(242, 245, 255), "0.0 BPS"
+
+	-- Animated Center Hitmarker (Cosmetic X-flash on fire/kill)
+	local HitBox = Instance.new("Frame", Gui)
+	HitBox.AnchorPoint, HitBox.Position, HitBox.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 28, 0, 28)
+	HitBox.BackgroundTransparency, HitBox.Visible, HitBox.ZIndex = 1, false, 105
+	local HitScale = Instance.new("UIScale", HitBox); HitScale.Scale = 1
+	local HitLines = {}
+	for _, info in ipairs({ {-7, -7, 45}, {7, 7, 45}, {7, -7, -45}, {-7, 7, -45} }) do
+		local ln = Instance.new("Frame", HitBox)
+		ln.AnchorPoint, ln.Position, ln.Size, ln.Rotation = Vector2.new(0.5, 0.5), UDim2.new(0.5, info[1], 0.5, info[2]), UDim2.new(0, 10, 0, 2), info[3]
+		ln.BackgroundColor3, ln.BorderSizePixel = Color3.new(1, 1, 1), 0; cr(ln, 1); table.insert(HitLines, ln)
+	end
+	flashHitmarkerFn = function(isKill)
+		local c = isKill and Color3.fromRGB(255, 65, 95) or getCol()
+		HitBox.Visible = true; HitScale.Scale = isKill and 1.35 or 1.15
+		for _, ln in ipairs(HitLines) do ln.BackgroundColor3 = c; ln.BackgroundTransparency = 0 end
+		TweenService:Create(HitScale, TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Scale = 0.72 }):Play()
+		for _, ln in ipairs(HitLines) do TweenService:Create(ln, TweenInfo.new(0.24), { BackgroundTransparency = 1 }):Play() end
+		task.delay(0.25, function() if HitBox and HitBox.Parent then HitBox.Visible = false end end)
+	end
+
+	-- Draggable Mobile Quick-SHOOT HUD Button (Manual aim trigger: calls tool:Activate() safely)
+	local ShootBtn = Instance.new("TextButton", Gui)
+	ShootBtn.AnchorPoint, ShootBtn.Position = Vector2.new(1, 1), UDim2.new(1, -28, 1, -135)
+	ShootBtn.Size = UDim2.new(0, 74, 0, 74)
+	ShootBtn.BackgroundColor3, ShootBtn.BackgroundTransparency = Color3.fromRGB(12, 14, 22), 0.1
+	ShootBtn.Font, ShootBtn.TextSize, ShootBtn.TextColor3 = Enum.Font.GothamBlack, 13, Color3.fromRGB(246, 248, 255)
+	ShootBtn.Text, ShootBtn.AutoButtonColor, ShootBtn.Visible = "SHOOT", false, false
+	cr(ShootBtn, 37)
+	local ShootStr = st(ShootBtn, 2.2, getCol(), 0.1)
+	local ShootScale = Instance.new("UIScale", ShootBtn)
+
+	updateShootBtnFn = function()
+		if not S.MM2_ShootBtn then ShootBtn.Visible = false; return end
+		local ch = LP.Character
+		local tool = ch and ch:FindFirstChildOfClass("Tool")
+		ShootBtn.Visible = (tool ~= nil and isGunTool(tool))
+	end
+
+	-- 11 Custom Cursors
+	local CursorHolder = Instance.new("Frame", Gui)
+	CursorHolder.AnchorPoint, CursorHolder.Position, CursorHolder.Size, CursorHolder.BackgroundTransparency, CursorHolder.Visible, CursorHolder.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 24, 0, 24), 1, false, 100
+
+	local function restoreNativeCursors()
+		pcall(function() UIS.MouseIconEnabled = true end); pcall(function() Mouse.Icon = OrigL.MouseIcon or "" end)
+		for inst, prevVis in pairs(Obj.HiddenCursors) do if inst and inst.Parent then pcall(function() inst.Visible = prevVis end) end end; Obj.HiddenCursors = {}
+	end
+	local function suppressNativeCursors()
+		pcall(function() UIS.MouseIconEnabled = false end); pcall(function() if Mouse.Icon ~= "rbxassetid://0" then Mouse.Icon = "rbxassetid://0" end end)
+		local pg = LP:FindFirstChild("PlayerGui")
+		if pg then for _, d in ipairs(pg:GetDescendants()) do
+			if (d:IsA("ImageLabel") or d:IsA("Frame")) and d.Visible then
+				local nm = string.lower(d.Name)
+				if (nm == "mouselockcursor" or nm == "crosshair" or nm == "aimcursor" or nm == "reticle") and not d:IsDescendantOf(Gui) then Obj.HiddenCursors[d] = true; d.Visible = false end
+			end
+		end end
+	end
+
+	local function rebuildCursor()
+		for _, c in ipairs(CursorHolder:GetChildren()) do c:Destroy() end
+		UI.CursorParts, UI.CursorStrokes, UI.DynBars = {}, {}, {}
+		local sz, col, idx = S.CursorSize, getCol(), S.CursorStyleIdx; CursorHolder.Size = UDim2.new(0, sz, 0, sz)
+		local function bar(x, y, w, h, rot, dx, dy, rounded)
+			local f = Instance.new("Frame", CursorHolder); f.AnchorPoint, f.Position = Vector2.new(0.5, 0.5), UDim2.new(0.5, x, 0.5, y)
+			f.Size, f.Rotation, f.BackgroundColor3, f.BorderSizePixel = UDim2.new(0, w, 0, h), rot or 0, col, 0; cr(f, rounded or 1); st(f, 1, Color3.fromRGB(6, 6, 10), 0.22)
+			table.insert(UI.CursorParts, f); if dx or dy then table.insert(UI.DynBars, { F = f, BX = x, BY = y, DX = dx or 0, DY = dy or 0 }) end; return f
+		end
+		local function drawLine(x1, y1, x2, y2, thick) local dx, dy = x2 - x1, y2 - y1; return bar((x1 + x2) * 0.5, (y1 + y2) * 0.5, math.max(1, math.floor(math.sqrt(dx * dx + dy * dy) + 0.5)), thick, math.deg(math.atan2(dy, dx))) end
+		if idx == 1 then local g, l = math.max(4, math.floor(sz * 0.28)), math.max(4, math.floor(sz * 0.28)); bar(0, -(g + l * 0.5), 2, l, 0, 0, -1); bar(0, (g + l * 0.5), 2, l, 0, 0, 1); bar(-(g + l * 0.5), 0, l, 2, 0, -1, 0); bar((g + l * 0.5), 0, l, 2, 0, 1, 0); bar(0, 0, 2, 2, 0, nil, nil, 2)
+		elseif idx == 2 then local g, l = math.floor(sz * 0.26), math.floor(sz * 0.36); bar(0, -g, 2, l, 0, 0, -0.7, 2); bar(0, g, 2, l, 0, 0, 0.7, 2); bar(-g, 0, l, 2, 0, -0.7, 0, 2); bar(g, 0, l, 2, 0, 0.7, 0, 2); local c = bar(0, 0, 4, 4, 45); c.BackgroundColor3 = Color3.new(1, 1, 1)
+		elseif idx == 3 then local r = math.floor(sz * 0.42); for side = -1, 1, 2 do for i = 0, 4 do local a1 = math.rad(-48 + (i / 5) * 96) + (side == -1 and math.pi or 0); local a2 = math.rad(-48 + ((i + 1) / 5) * 96) + (side == -1 and math.pi or 0); drawLine(math.cos(a1) * r, math.sin(a1) * r, math.cos(a2) * r, math.sin(a2) * r, 2) end end; bar(0, 0, 3, 3, 0, nil, nil, 3)
+		elseif idx == 4 then local g, l = math.floor(sz * 0.26), math.floor(sz * 0.34); bar(-g, -g, 2, l, -45, -0.8, -0.8); bar(g, g, 2, l, -45, 0.8, 0.8); bar(g, -g, 2, l, 45, 0.8, -0.8); bar(-g, g, 2, l, 45, -0.8, 0.8); bar(0, 0, 2, 2, 0, nil, nil, 2)
+		elseif idx == 5 then local r, pts = sz * 0.48, {}; for i = 1, 5 do local a = ((i - 1) / 5) * math.pi * 2 - math.pi / 2; pts[i] = { math.cos(a) * r, math.sin(a) * r } end; for _, pr in ipairs({ {1,3},{3,5},{5,2},{2,4},{4,1} }) do drawLine(pts[pr[1]][1], pts[pr[1]][2], pts[pr[2]][1], pts[pr[2]][2], 1.5) end; local ring = Instance.new("Frame", CursorHolder); ring.AnchorPoint, ring.Position, ring.Size, ring.BackgroundTransparency = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, math.floor(r * 2), 0, math.floor(r * 2)), 1; cr(ring, sz); table.insert(UI.CursorStrokes, st(ring, 1.5, col, 0.1))
+		elseif idx == 6 then local o, arm = math.floor(sz * 0.42), math.max(4, math.floor(sz * 0.24)); for _, sx in ipairs({ -1, 1 }) do for _, sy in ipairs({ -1, 1 }) do bar(sx * (o - arm * 0.5), sy * o, arm, 2, 0, sx * 0.7, sy * 0.7); bar(sx * o, sy * (o - arm * 0.5), 2, arm, 0, sx * 0.7, sy * 0.7) end end; bar(0, 0, 2, 2, 0, nil, nil, 2)
+		elseif idx == 7 then local ring = Instance.new("Frame", CursorHolder); ring.AnchorPoint, ring.Position, ring.Size, ring.BackgroundTransparency = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, math.floor(sz * 0.78), 0, math.floor(sz * 0.78)), 1; cr(ring, sz); table.insert(UI.CursorStrokes, st(ring, 1.5, col, 0.15)); local d = math.floor(sz * 0.48); bar(0, -d, 3, 3, 0, 0, -1, 3); bar(0, d, 3, 3, 0, 0, 1, 3); bar(-d, 0, 3, 3, 0, -1, 0, 3); bar(d, 0, 3, 3, 0, 1, 0, 3); bar(0, 0, 3, 3, 0, nil, nil, 3)
+		elseif idx == 8 then local s = sz * 0.48; for _, sd in ipairs({ -1, 1 }) do drawLine(sd * s * 0.28, 0, sd * s, -s * 0.45, 2); drawLine(sd * s * 0.32, s * 0.12, sd * s * 0.88, -s * 0.05, 1.5); drawLine(sd * s * 0.35, s * 0.24, sd * s * 0.72, s * 0.28, 1.5) end; bar(0, 0, 3, 3, 0, nil, nil, 3)
+		elseif idx == 9 then local s = sz * 0.44; local pts = { {0, s*0.85}, {-s*0.85, -s*0.1}, {-s*0.5, -s*0.65}, {0, -s*0.2}, {s*0.5, -s*0.65}, {s*0.85, -s*0.1}, {0, s*0.85} }; for i = 1, #pts - 1 do drawLine(pts[i][1], pts[i][2], pts[i + 1][1], pts[i + 1][2], 2) end; bar(0, 0, 2, 2, 0, nil, nil, 2)
+		elseif idx == 10 then local r, pts = sz * 0.48, {}; for i = 1, 3 do local a = ((i - 1) / 3) * 6.28318 - math.pi / 2; pts[i] = { math.cos(a) * r, math.sin(a) * r } end; for i = 1, 3 do local n = (i % 3) + 1; drawLine(pts[i][1], pts[i][2], pts[n][1], pts[n][2], 2) end; bar(0, 0, 3, 3, 0, nil, nil, 3)
+		elseif idx == 11 then local r = sz * 0.42; for i = 1, 3 do local a = ((i - 1) / 3) * 6.28318 - math.pi / 2; bar(math.cos(a) * r, math.sin(a) * r, 4, 4, 0, math.cos(a), math.sin(a), 4) end; bar(0, 0, 3, 3, 0, nil, nil, 3) end
+	end
+
+	local function applyCursorState()
+		CursorHolder.Visible = S.Cursor
+		if S.Cursor then suppressNativeCursors(); rebuildCursor(); if not S.CursorSpin then CursorHolder.Rotation = 0 end else restoreNativeCursors() end
+	end
+
+	-- Floating Pill & Main Menu
+	local TBtn = Instance.new("TextButton", Gui)
+	TBtn.Size, TBtn.Position, TBtn.BackgroundColor3, TBtn.BackgroundTransparency, TBtn.Text, TBtn.AutoButtonColor = UDim2.new(0, 96, 0, 34), UDim2.new(0, 16, 0.45, 0), Color3.fromRGB(10, 11, 16), 0.06, "", false
+	cr(TBtn, 17); local TBtnStr = st(TBtn, 1.5, getCol(), 0.18)
+	local TBtnDot = Instance.new("Frame", TBtn); TBtnDot.Size, TBtnDot.Position, TBtnDot.BackgroundColor3 = UDim2.new(0, 8, 0, 8), UDim2.new(0, 12, 0.5, -4), getCol(); cr(TBtnDot, 4)
+	local TBtnLbl = Instance.new("TextLabel", TBtn); TBtnLbl.Size, TBtnLbl.Position, TBtnLbl.BackgroundTransparency = UDim2.new(1, -26, 1, 0), UDim2.new(0, 24, 0, 0), 1
+	TBtnLbl.Font, TBtnLbl.TextSize, TBtnLbl.TextXAlignment, TBtnLbl.TextColor3, TBtnLbl.Text = Enum.Font.GothamBlack, 12, Enum.TextXAlignment.Left, Color3.fromRGB(246, 248, 255), "VEXONA"
+
+	local Main = Instance.new("Frame", Gui)
+	Main.AnchorPoint, Main.Position, Main.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 12), UDim2.new(0, 540, 0, 340)
+	Main.BackgroundColor3, Main.BackgroundTransparency, Main.ClipsDescendants = Color3.fromRGB(9, 10, 15), 0.02, true
+	cr(Main, 13); st(Main, 1.3, Color3.fromRGB(36, 39, 55), 0.15)
+	local BaseScale = math.clamp((Cam.ViewportSize.Y - 45) / 380, 0.72, 1.05)
+	local MainScale = Instance.new("UIScale", Main); MainScale.Scale = BaseScale * 0.82
+
+	local AccentLine = Instance.new("Frame", Main); AccentLine.Size, AccentLine.BackgroundColor3, AccentLine.BorderSizePixel = UDim2.new(1, 0, 0, 2), getCol(), 0
+	Instance.new("UIGradient", AccentLine).Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 0.8) })
+
+	local Sidebar = Instance.new("Frame", Main); Sidebar.Size, Sidebar.Position, Sidebar.BackgroundColor3, Sidebar.BorderSizePixel = UDim2.new(0, 136, 1, -2), UDim2.new(0, 0, 0, 2), Color3.fromRGB(13, 14, 21), 0
+	local SideLine = Instance.new("Frame", Sidebar); SideLine.Size, SideLine.Position, SideLine.BackgroundColor3, SideLine.BorderSizePixel = UDim2.new(0, 1, 1, 0), UDim2.new(1, -1, 0, 0), Color3.fromRGB(28, 30, 44), 0
+
+	local Brand = Instance.new("TextLabel", Sidebar); Brand.Size, Brand.Position, Brand.BackgroundTransparency = UDim2.new(1, -14, 0, 22), UDim2.new(0, 14, 0, 12), 1
+	Brand.Font, Brand.TextSize, Brand.TextXAlignment, Brand.TextColor3, Brand.Text = Enum.Font.GothamBlack, 17, Enum.TextXAlignment.Left, Color3.fromRGB(250, 252, 255), "VEXONA"
+	local BrandTag = Instance.new("TextLabel", Sidebar); BrandTag.Size, BrandTag.Position, BrandTag.BackgroundTransparency = UDim2.new(1, -14, 0, 14), UDim2.new(0, 14, 0, 34), 1
+	BrandTag.Font, BrandTag.TextSize, BrandTag.TextXAlignment, BrandTag.TextColor3, BrandTag.Text = Enum.Font.GothamBold, 10, Enum.TextXAlignment.Left, getCol(), "VISUALS  v9.0"
+
+	local TabList = Instance.new("ScrollingFrame", Sidebar); TabList.Size, TabList.Position, TabList.BackgroundTransparency, TabList.ScrollBarThickness, TabList.BorderSizePixel = UDim2.new(1, -12, 1, -58), UDim2.new(0, 6, 0, 52), 1, 0, 0
+	local TabLay = Instance.new("UIListLayout", TabList); TabLay.Padding = UDim.new(0, 3)
+	TabLay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() TabList.CanvasSize = UDim2.new(0, 0, 0, TabLay.AbsoluteContentSize.Y + 8) end)
+
+	local Content = Instance.new("Frame", Main); Content.Size, Content.Position, Content.BackgroundTransparency = UDim2.new(1, -136, 1, -2), UDim2.new(0, 136, 0, 2), 1
+	local TopBar = Instance.new("Frame", Content); TopBar.Size, TopBar.BackgroundTransparency = UDim2.new(1, 0, 0, 38), 1
+	local PageTitle = Instance.new("TextLabel", TopBar); PageTitle.Size, PageTitle.Position, PageTitle.BackgroundTransparency = UDim2.new(1, -50, 1, 0), UDim2.new(0, 14, 0, 0), 1
+	PageTitle.Font, PageTitle.TextSize, PageTitle.TextXAlignment, PageTitle.TextColor3 = Enum.Font.GothamBold, 14, Enum.TextXAlignment.Left, Color3.fromRGB(242, 245, 255)
+	local CloseBtn = Instance.new("TextButton", TopBar); CloseBtn.Size, CloseBtn.Position, CloseBtn.BackgroundColor3 = UDim2.new(0, 28, 0, 24), UDim2.new(1, -36, 0.5, -12), Color3.fromRGB(20, 22, 32)
+	CloseBtn.Font, CloseBtn.TextSize, CloseBtn.TextColor3, CloseBtn.Text = Enum.Font.GothamBold, 13, Color3.fromRGB(210, 215, 235), "-"; cr(CloseBtn, 6); st(CloseBtn, 1, Color3.fromRGB(38, 40, 58), 0.3)
+	local TopSep = Instance.new("Frame", Content); TopSep.Size, TopSep.Position, TopSep.BackgroundColor3, TopSep.BorderSizePixel = UDim2.new(1, -20, 0, 1), UDim2.new(0, 10, 0, 38), Color3.fromRGB(28, 30, 44), 0
+	local PagesHolder = Instance.new("Frame", Content); PagesHolder.Size, PagesHolder.Position, PagesHolder.BackgroundTransparency, PagesHolder.ClipsDescendants = UDim2.new(1, -12, 1, -44), UDim2.new(0, 6, 0, 42), 1, true
+
+	local menuOpen, animLock, sliderBusy = true, false, false
+	local function setMenu(show)
+		if animLock or show == menuOpen then return end; animLock, menuOpen = true, show; clickSound(show and 1.2 or 0.9)
+		if show then
+			Main.Visible = true; MainScale.Scale = BaseScale * 0.8
+			local tw = TweenService:Create(MainScale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = BaseScale }); tw:Play(); tw.Completed:Connect(function() animLock = false end)
+		else
+			local tw = TweenService:Create(MainScale, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Scale = BaseScale * 0.8 }); tw:Play(); tw.Completed:Connect(function() if not menuOpen then Main.Visible = false end animLock = false end)
+		end
+	end
+	TweenService:Create(MainScale, TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = BaseScale }):Play()
+
+	local function makeDrag(handle, target, onTap)
+		local dr, ds, sp, mv
+		handle.InputBegan:Connect(function(i) if not sliderBusy and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) then dr, mv, ds, sp = true, false, i.Position, target.Position end end)
+		addConn(UIS.InputChanged:Connect(function(i) if dr and not sliderBusy and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then local d = i.Position - ds; if d.Magnitude > 6 then mv = true end; target.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y) end end))
+		addConn(UIS.InputEnded:Connect(function(i) if dr and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) then dr = false; if not mv and onTap then onTap() end end end))
+	end
+	makeDrag(TopBar, Main); makeDrag(Brand, Main); makeDrag(HudBox, HudBox); makeDrag(TBtn, TBtn, function() setMenu(not menuOpen) end)
+	makeDrag(ShootBtn, ShootBtn, function()
+		local ch = LP.Character
+		local tool = ch and ch:FindFirstChildOfClass("Tool")
+		if tool and isGunTool(tool) then
+			ShootScale.Scale = 0.86
+			TweenService:Create(ShootScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			pcall(function() tool:Activate() end)
+		end
+	end)
+	CloseBtn.Activated:Connect(function() setMenu(false) end)
+
+	local function refreshArrayList()
+		if not S.ArrayList then ArrBox.Visible = false; return end; ArrBox.Visible = true
+		for _, c in ipairs(ArrBox:GetChildren()) do if c:IsA("Frame") then c:Destroy() end end
+		local active = {}; for k, title in pairs(UI.ModuleNames) do if S[k] == true then table.insert(active, title) end end
+		table.sort(active, function(a, b) return #a > #b end); local col = getCol()
+		for i = 1, math.min(#active, 10) do
+			local row = Instance.new("Frame", ArrBox); row.Size, row.AutomaticSize, row.BackgroundColor3, row.BackgroundTransparency = UDim2.new(0, 0, 0, 19), Enum.AutomaticSize.X, Color3.fromRGB(10, 11, 16), 0.22; cr(row, 5); pad(row, 8, 10, 0, 0)
+			local bar = Instance.new("Frame", row); bar.Size, bar.Position, bar.BackgroundColor3 = UDim2.new(0, 3, 1, -4), UDim2.new(1, 5, 0, 2), col; cr(bar, 2)
+			local lbl = Instance.new("TextLabel", row); lbl.Size, lbl.AutomaticSize, lbl.BackgroundTransparency = UDim2.new(0, 0, 1, 0), Enum.AutomaticSize.X, 1
+			lbl.Font, lbl.TextSize, lbl.TextColor3, lbl.Text = Enum.Font.GothamSemibold, 11, Color3.fromRGB(238, 242, 252), active[i]
+		end
+	end
+
+	local function selectTab(name)
+		if UI.ActiveTab == name then return end; UI.ActiveTab = name; PageTitle.Text = name; local col = getCol()
+		for nm, t in pairs(UI.Tabs) do
+			local on = (nm == name); t.Page.Visible, t.Bar.Visible = on, on; t.Bar.BackgroundColor3 = col
+			t.Dot.BackgroundColor3 = on and col or Color3.fromRGB(65, 70, 92)
+			TweenService:Create(t.Btn, TweenInfo.new(0.14), { BackgroundColor3 = on and Color3.fromRGB(22, 24, 36) or Color3.fromRGB(13, 14, 21) }):Play()
+			t.Lbl.TextColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(140, 145, 170)
+			if on then t.Page.Position = UDim2.new(0, 12, 0, 0); TweenService:Create(t.Page, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.new(0, 0, 0, 0) }):Play() end
+		end
+	end
+
+	local function createTab(name)
+		local btn = Instance.new("TextButton", TabList); btn.Size, btn.BackgroundColor3, btn.Text, btn.AutoButtonColor = UDim2.new(1, 0, 0, 29), Color3.fromRGB(13, 14, 21), "", false; cr(btn, 7)
+		local bar = Instance.new("Frame", btn); bar.Size, bar.Position, bar.BackgroundColor3, bar.Visible = UDim2.new(0, 3, 0, 15), UDim2.new(0, 2, 0.5, -7.5), getCol(), false; cr(bar, 2)
+		local dot = Instance.new("Frame", btn); dot.Size, dot.Position, dot.BackgroundColor3 = UDim2.new(0, 6, 0, 6), UDim2.new(0, 12, 0.5, -3), Color3.fromRGB(65, 70, 92); cr(dot, 3)
+		local lbl = Instance.new("TextLabel", btn); lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, -24, 1, 0), UDim2.new(0, 24, 0, 0), 1
+		lbl.Font, lbl.TextSize, lbl.TextXAlignment, lbl.TextColor3, lbl.Text = Enum.Font.GothamSemibold, 12, Enum.TextXAlignment.Left, Color3.fromRGB(140, 145, 170), name
+		local page = Instance.new("ScrollingFrame", PagesHolder); page.Size, page.BackgroundTransparency, page.ScrollBarThickness, page.BorderSizePixel, page.Visible = UDim2.new(1, 0, 1, 0), 1, 2, 0, false; page.ScrollBarImageColor3 = Color3.fromRGB(90, 95, 125); pad(page, 4, 4, 4, 12)
+		local grid = Instance.new("UIGridLayout", page); grid.CellSize, grid.CellPadding, grid.SortOrder = UDim2.new(0.486, 0, 0, 44), UDim2.new(0, 7, 0, 7), Enum.SortOrder.LayoutOrder
+		grid:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() page.CanvasSize = UDim2.new(0, 0, 0, grid.AbsoluteContentSize.Y + 14) end)
+		UI.Tabs[name] = { Btn = btn, Bar = bar, Dot = dot, Lbl = lbl, Page = page }; btn.Activated:Connect(function() clickSound(1.3); selectTab(name) end); return page
+	end
+
+	local function syncToggleVisual(key)
+		local ref = UI.ToggleRefs[key]; if not ref then return end; local on, col = S[key], getCol()
+		TweenService:Create(ref.Knob, TweenInfo.new(0.14, Enum.EasingStyle.Quint), { Position = on and UDim2.new(1, -14, 0.5, -6) or UDim2.new(0, 2, 0.5, -6) }):Play()
+		TweenService:Create(ref.Pill, TweenInfo.new(0.14), { BackgroundColor3 = on and col or Color3.fromRGB(34, 36, 52) }):Play()
+		ref.Lbl.TextColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(195, 200, 220); ref.Stroke.Color = on and col or Color3.fromRGB(30, 32, 46); ref.Stroke.Transparency = on and 0.25 or 0.35
+	end
+	local function setToggle(key, val) local ref = UI.ToggleRefs[key]; S[key] = val; syncToggleVisual(key); if ref and ref.CB then ref.CB(val) end end
+
+	local function addToggle(page, title, key, cb, trackArr)
+		if trackArr ~= false then UI.ModuleNames[key] = title end
+		local card = Instance.new("TextButton", page); card.BackgroundColor3, card.Text, card.AutoButtonColor = Color3.fromRGB(15, 16, 24), "", false; cr(card, 9)
+		local cStr = st(card, 1.1, S[key] and getCol() or Color3.fromRGB(30, 32, 46), S[key] and 0.25 or 0.35)
+		local lbl = Instance.new("TextLabel", card); lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, -46, 1, 0), UDim2.new(0, 10, 0, 0), 1
+		lbl.Font, lbl.TextSize, lbl.TextWrapped, lbl.TextXAlignment, lbl.TextColor3, lbl.Text = Enum.Font.GothamMedium, 12, true, Enum.TextXAlignment.Left, S[key] and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(195, 200, 220), title
+		local pill = Instance.new("Frame", card); pill.Size, pill.Position, pill.BackgroundColor3 = UDim2.new(0, 30, 0, 16), UDim2.new(1, -38, 0.5, -8), S[key] and getCol() or Color3.fromRGB(34, 36, 52); cr(pill, 8)
+		local knob = Instance.new("Frame", pill); knob.Size, knob.BackgroundColor3, knob.Position = UDim2.new(0, 12, 0, 12), Color3.new(1, 1, 1), S[key] and UDim2.new(1, -14, 0.5, -6) or UDim2.new(0, 2, 0.5, -6); cr(knob, 6)
+		UI.ToggleRefs[key] = { Pill = pill, Knob = knob, Stroke = cStr, Lbl = lbl, CB = cb }
+		card.Activated:Connect(function() clickSound(S[key] and 0.95 or 1.25); setToggle(key, not S[key]); refreshArrayList() end)
+	end
+
+	local function addCycle(page, title, getV, cb)
+		local card = Instance.new("TextButton", page); card.BackgroundColor3, card.Text, card.AutoButtonColor = Color3.fromRGB(18, 20, 30), "", false; cr(card, 9); st(card, 1.1, Color3.fromRGB(38, 41, 60), 0.3)
+		local lbl = Instance.new("TextLabel", card); lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, -16, 0, 16), UDim2.new(0, 10, 0, 5), 1
+		lbl.Font, lbl.TextSize, lbl.TextXAlignment, lbl.TextColor3, lbl.Text = Enum.Font.GothamMedium, 10, Enum.TextXAlignment.Left, Color3.fromRGB(145, 150, 175), title
+		local val = Instance.new("TextLabel", card); val.Size, val.Position, val.BackgroundTransparency = UDim2.new(1, -16, 0, 18), UDim2.new(0, 10, 0, 21), 1
+		val.Font, val.TextSize, val.TextXAlignment, val.TextColor3, val.Text = Enum.Font.GothamBold, 12, Enum.TextXAlignment.Left, getCol(), getV()
+		table.insert(UI.CycleLbls, val); table.insert(UI.CycleItems, { Val = val, GetV = getV })
+		card.Activated:Connect(function() clickSound(1.3); cb(); val.Text = getV(); val.TextColor3 = getCol() end)
+	end
+
+	local function refreshCycleLabels() for _, it in ipairs(UI.CycleItems) do it.Val.Text = it.GetV() end end
+
+	local function addAction(page, title, subText, accentBg, cb)
+		local card = Instance.new("TextButton", page); card.BackgroundColor3, card.Text, card.AutoButtonColor = accentBg or Color3.fromRGB(20, 22, 34), "", false; cr(card, 9); st(card, 1.1, Color3.fromRGB(48, 52, 74), 0.3)
+		local lbl = Instance.new("TextLabel", card); lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, -16, 0, 18), UDim2.new(0, 10, 0, 6), 1; lbl.Font, lbl.TextSize, lbl.TextXAlignment, lbl.TextColor3, lbl.Text = Enum.Font.GothamBold, 12, Enum.TextXAlignment.Left, Color3.fromRGB(246, 248, 255), title
+		local sub = Instance.new("TextLabel", card); sub.Size, sub.Position, sub.BackgroundTransparency = UDim2.new(1, -16, 0, 14), UDim2.new(0, 10, 0, 24), 1; sub.Font, sub.TextSize, sub.TextXAlignment, sub.TextColor3, sub.Text = Enum.Font.GothamMedium, 10, Enum.TextXAlignment.Left, Color3.fromRGB(160, 166, 192), subText
+		card.Activated:Connect(function() clickSound(1.4); cb() end)
+	end
+
+	local function addSlider(page, title, minV, maxV, initV, fmt, cb)
+		local card = Instance.new("Frame", page); card.BackgroundColor3 = Color3.fromRGB(15, 16, 24); cr(card, 9); st(card, 1.1, Color3.fromRGB(32, 34, 48), 0.3)
+		local lbl = Instance.new("TextLabel", card); lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(0.64, 0, 0, 18), UDim2.new(0, 10, 0, 4), 1; lbl.Font, lbl.TextSize, lbl.TextXAlignment, lbl.TextColor3, lbl.Text = Enum.Font.GothamMedium, 11, Enum.TextXAlignment.Left, Color3.fromRGB(220, 224, 240), title
+		local valLbl = Instance.new("TextLabel", card); valLbl.Size, valLbl.Position, valLbl.BackgroundTransparency = UDim2.new(0.34, -10, 0, 18), UDim2.new(0.66, 0, 0, 4), 1; valLbl.Font, valLbl.TextSize, valLbl.TextXAlignment, valLbl.TextColor3, valLbl.Text = Enum.Font.GothamBold, 11, Enum.TextXAlignment.Right, getCol(), string.format(fmt, initV); table.insert(UI.CycleLbls, valLbl)
+		local track = Instance.new("TextButton", card); track.Size, track.Position, track.BackgroundColor3, track.Text, track.AutoButtonColor = UDim2.new(1, -20, 0, 12), UDim2.new(0, 10, 0, 25), Color3.fromRGB(28, 30, 44), "", false; cr(track, 6)
+		local fill = Instance.new("Frame", track); fill.Size, fill.BackgroundColor3 = UDim2.new(math.clamp((initV - minV) / (maxV - minV), 0, 1), 0, 1, 0), getCol(); cr(fill, 6); table.insert(UI.SliderFills, fill)
+		local sliding = false
+		local function updX(xPos) local a = math.clamp((xPos - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1); local v = minV + (maxV - minV) * a; fill.Size = UDim2.new(a, 0, 1, 0); valLbl.Text = string.format(fmt, v); cb(v) end
+		track.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then sliding, sliderBusy, page.ScrollingEnabled = true, true, false; updX(i.Position.X) end end)
+		addConn(UIS.InputChanged:Connect(function(i) if sliding and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then updX(i.Position.X) end end))
+		addConn(UIS.InputEnded:Connect(function(i) if sliding and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1) then sliding, sliderBusy, page.ScrollingEnabled = false, false, true end end))
+	end
+
+	local function recolorAll(col)
+		AccentLine.BackgroundColor3, BrandTag.TextColor3, TBtnStr.Color, TBtnDot.BackgroundColor3 = col, col, col, col
+		HudS1.Color, HudS2.Color, SpeedStr.Color, ShootStr.Color = col, col, col, col
+		for _, p in ipairs(UI.CursorParts) do p.BackgroundColor3 = col end
+		for _, s in ipairs(UI.CursorStrokes) do s.Color = col end
+		for _, l in ipairs(UI.CycleLbls) do l.TextColor3 = col end
+		for _, f in ipairs(UI.SliderFills) do f.BackgroundColor3 = col end
+		for _, wb in ipairs(UI.WaveBars) do wb.BackgroundColor3 = col end
+		for k, ref in pairs(UI.ToggleRefs) do if S[k] then ref.Pill.BackgroundColor3 = col; ref.Stroke.Color = col end end
+		if UI.ActiveTab and UI.Tabs[UI.ActiveTab] then UI.Tabs[UI.ActiveTab].Bar.BackgroundColor3 = col; UI.Tabs[UI.ActiveTab].Dot.BackgroundColor3 = col end
+		if Obj.Outline then Obj.Outline.FillColor, Obj.Outline.OutlineColor = col, col end
+		if Obj.NeonEyes then for _, p in ipairs(Obj.NeonEyes.Parts) do p.Color = col end end
+		if Obj.WireHorns then for _, b in ipairs(Obj.WireHorns.Beams) do b.Color = ColorSequence.new(col, col:Lerp(Color3.new(1, 1, 1), 0.5)) end end
+		if Obj.EnergyScythe then Obj.EnergyScythe.B1.Color = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.45), col); Obj.EnergyScythe.B2.Color = ColorSequence.new(col) end
+		for _, bucket in ipairs({ Obj.MM2_HandFx, Obj.MM2_GunFx }) do
+			for _, inst in ipairs(bucket) do
+				if inst and inst.Parent then
+					if inst:IsA("Trail") or inst:IsA("ParticleEmitter") then inst.Color = ColorSequence.new(col)
+					elseif inst:IsA("Highlight") then inst.OutlineColor = col end
+				end
+			end
+		end
+		if S.MM2_ToolChams then for part, _ in pairs(Obj.MM2_OrigTool) do if part and part.Parent then part.Color = col end end end
+		if S.FogGlow then Lighting.FogColor = col end
+	end
+
+	-- === POPULATE TABS ===
+	local pModels = createTab("3D Models")
+	addToggle(pModels, "Вихрь Yandero (Mist)", "YanderoVortex", function(on) FX.yanderoVortex(on) end)
+	addToggle(pModels, "Крылья Ангела (Wave)", "AngelWings", function(on) FX.angelWings(on) end)
+	addToggle(pModels, "Крылья Демона (Кости)", "DemonWings", function(on) FX.demonWings(on) end)
+	addToggle(pModels, "Меха-Турбины (6 Jet)", "MechaPods", function(on) FX.mechaPods(on) end)
+	addToggle(pModels, "Черная Дыра 3D", "BlackHole", function(on) FX.blackHole(on) end)
+	addToggle(pModels, "Хвосты Кицунэ (5)", "KitsuneTails", function(on) FX.kitsuneTails(on) end)
+	addToggle(pModels, "Солнечная система", "Orrery", function(on) FX.orrery(on) end)
+	addToggle(pModels, "Орбита 6 Мечей", "SwordOrbit", function(on) FX.swordOrbit(on) end)
+	addToggle(pModels, "Гримуар (3D Книга)", "Grimoire", function(on) FX.grimoire(on) end)
+	addToggle(pModels, "2 Дракона (Ленты)", "TwinDragons", function(on) FX.twinDragons(on) end)
+	addToggle(pModels, "China Hat (Yandero)", "ChinaHat", function(on) FX.chinaHat(on) end)
+	addToggle(pModels, "3D Корона (Wire)", "HoloCrown", function(on) FX.holoCrown(on) end)
+	addToggle(pModels, "Энерго-Коса 3D", "EnergyScythe", function(on) FX.energyScythe(on) end)
+	addToggle(pModels, "Изогнутые рожки", "WireHorns", function(on) FX.wireHorns(on) end)
+
+	local pWorld = createTab("World / Sky")
+	addCycle(pWorld, "Небо (12 тем)", function() return CFG.SkyPresets[S.SkyIdx] end, function() S.SkyIdx = (S.SkyIdx % #CFG.SkyPresets) + 1; FX.applyLighting() end)
+	addToggle(pWorld, "Созвездия неба", "Constellations", function(on) FX.constellations(on) end)
+	addToggle(pWorld, "Северное сияние", "Aurora", function(on) FX.aurora(on) end)
+	addToggle(pWorld, "Звездопад (Метеоры)", "Meteors")
+	addToggle(pWorld, "Затмение в небе", "SkyEclipse", function(on) FX.skyEclipse(on) end)
+	addToggle(pWorld, "Боке-Снег (Yandero)", "Snow", function(on) FX.snow(on) end)
+	addToggle(pWorld, "Анти-Блюм (No Glare)", "NoBloom", function() FX.applyLighting() end)
+	addToggle(pWorld, "Неоновый туман", "FogGlow", function() FX.applyLighting() end)
+	addToggle(pWorld, "Яркий мир", "Fullbright", function() FX.applyLighting() end)
+	addToggle(pWorld, "Свое время суток", "CustomTime", function() FX.applyLighting() end)
+	addSlider(pWorld, "Час суток", 0, 24, S.TimeHour, "%.1f ч", function(v) S.TimeHour = v; if S.CustomTime then Lighting.ClockTime = v end end)
+	addToggle(pWorld, "FPS Буст", "FPSBoost", function() FX.applyLighting() end)
+
+	local pFeet = createTab("Jump / Anim")
+	addToggle(pFeet, "Эффект прыжка", "JumpVFX")
+	addCycle(pFeet, "Стиль прыжка (10)", function() return CFG.JumpStyles[S.JumpStyleIdx] end, function() S.JumpStyleIdx = (S.JumpStyleIdx % #CFG.JumpStyles) + 1 end)
+	addToggle(pFeet, "Дуга сфер (Arc)", "JumpArc")
+	addToggle(pFeet, "Волна посадки", "LandWave")
+	addToggle(pFeet, "Наклон при беге", "AnimLean")
+	addToggle(pFeet, "Сальто при прыжке", "AnimJumpFlip")
+	addToggle(pFeet, "Плавное парение", "AnimHoverBob")
+	addToggle(pFeet, "Аура под ногами", "FeetAura", function() FX.buildFeetAura() end)
+	addCycle(pFeet, "Вид ауры ног", function() return CFG.FeetStyles[S.FeetStyleIdx] end, function() S.FeetStyleIdx = (S.FeetStyleIdx % #CFG.FeetStyles) + 1; if S.FeetAura then FX.buildFeetAura() end end)
+	addSlider(pFeet, "Размер ног", 1.5, 4.5, S.FeetSize, "%.1f", function(v) S.FeetSize = v; if S.FeetAura then FX.buildFeetAura() end end)
+	addSlider(pFeet, "Скорость ног", 0.2, 4.0, S.FeetSpeed, "%.1fx", function(v) S.FeetSpeed = v end)
+	addToggle(pFeet, "Следы шагов", "Footprints")
+
+	local pMM2 = createTab("MM2 Style")
+	addToggle(pMM2, "Кнопка SHOOT (HUD)", "MM2_ShootBtn", function() if updateShootBtnFn then updateShootBtnFn() end end)
+	addToggle(pMM2, "Звук выстрела/удара", "MM2_ShootSFX")
+	addCycle(pMM2, "Пак выстрела (6)", function() return CFG.ShootSounds[S.ShootSfxIdx][1] end, function()
+		S.ShootSfxIdx = (S.ShootSfxIdx % #CFG.ShootSounds) + 1
+		local ss = CFG.ShootSounds[S.ShootSfxIdx]; playSound(ss[2], ss[3], ss[4])
+	end)
+	addToggle(pMM2, "Звук убийства (KO)", "MM2_KillSFX")
+	addCycle(pMM2, "Пак убийства (5)", function() return CFG.KillSounds[S.KillSfxIdx][1] end, function()
+		S.KillSfxIdx = (S.KillSfxIdx % #CFG.KillSounds) + 1
+		local ks = CFG.KillSounds[S.KillSfxIdx]; playSound(ks[2], ks[3], ks[4])
+	end)
+	addToggle(pMM2, "Tool Chams (Оружие)", "MM2_ToolChams", function() FX.refreshMM2Tools(false) end)
+	addToggle(pMM2, "Пиксели при смерти", "MM2_PixelDeath")
+	addToggle(pMM2, "Хитмаркер (Flash)", "MM2_Hitmarker")
+	addToggle(pMM2, "Кольцо попадания", "MM2_ImpactFX")
+	addToggle(pMM2, "Dual Knife (2 руки)", "MM2_DualKnife", function() FX.refreshMM2Tools(false) end)
+	addToggle(pMM2, "Контур ножа (Edge)", "MM2_BladeEdge", function() FX.refreshMM2Tools(false) end)
+	addToggle(pMM2, "Мягкая аура ножа", "MM2_HandGlow", function() FX.refreshMM2Tools(false) end)
+	addToggle(pMM2, "Кольцо вокруг ножа", "MM2_KnifeOrbit", function() FX.refreshMM2Tools(false) end)
+	addToggle(pMM2, "Вспышка экипировки", "MM2_EquipBurst")
+	addToggle(pMM2, "Аура полета ножа", "MM2_FlyAura")
+	addToggle(pMM2, "Вспышка взмаха", "MM2_SlashBurst", function() FX.refreshMM2Tools(false) end)
+	addToggle(pMM2, "Мягкая аура пушки", "MM2_GunGlow", function() FX.refreshMM2Tools(false) end)
+	addToggle(pMM2, "Луч выстрела (FX)", "MM2_GunTracer", function() FX.refreshMM2Tools(false) end)
+	addToggle(pMM2, "Сияние монет", "MM2_CoinGlow", function(on) if not on then FX.clearCoins() end end)
+	addToggle(pMM2, "Анти-АФК (Lobby)", "AntiAFK", nil, false)
+	addToggle(pMM2, "Дальний Зум (150)", "UnlockZoom", function(on) LP.CameraMaxZoomDistance = on and 150 or OrigL.MaxZoom end, false)
+
+	local pSelf = createTab("Self / Pets")
+	addToggle(pSelf, "Fake Korblox", "Korblox", function(on) if on then FX.korblox() else FX.unKorblox() end end)
+	addToggle(pSelf, "Fake Headless", "Headless", function(on) if on then FX.headless() else FX.unHeadless() end end)
+	addToggle(pSelf, "Self-Chams", "SelfChams", function(on) if on then FX.chams(getCol()) else FX.unChams() end end)
+	addToggle(pSelf, "Аура-облако", "CloudAura", function(on) FX.cloudAura(on) end)
+	addToggle(pSelf, "Искры тела (Shitaro)", "BodySparks", function(on) FX.bodySparks(on) end)
+	addToggle(pSelf, "Контур (Outline)", "Outline", function(on) FX.outline(on) end)
+	addToggle(pSelf, "Клоны при беге", "Ghosts")
+	addCycle(pSelf, "Стиль клонов", function() return CFG.CloneStyles[S.CloneStyleIdx] end, function() S.CloneStyleIdx = (S.CloneStyleIdx % #CFG.CloneStyles) + 1 end)
+	addToggle(pSelf, "Неон глаза", "NeonEyes", function(on) FX.eyes(on) end)
+	addToggle(pSelf, "Питомец (Pet)", "Pet", function() FX.buildPet() end)
+	addCycle(pSelf, "Выбор питомца", function() return CFG.PetStyles[S.PetStyleIdx] end, function() S.PetStyleIdx = (S.PetStyleIdx % #CFG.PetStyles) + 1; if S.Pet then FX.buildPet() end end)
+	addToggle(pSelf, "Сатурн 3D (Тонкий)", "Saturn3D", function(on) FX.saturn3D(on) end)
+	addToggle(pSelf, "Шлейф (Trail)", "Trail", function(on) FX.trail(on) end)
+	addToggle(pSelf, "Вихрь сфер", "Swirl", function(on) FX.swirl(on) end)
+	addToggle(pSelf, "Искры шагов", "StepSparks", function(on) FX.stepSparks(on) end)
+
+	local pCam = createTab("Cursor / Cam")
+	addToggle(pCam, "Замена курсора", "Cursor", function() applyCursorState() end)
+	addCycle(pCam, "Стиль курсора (11)", function() return CFG.CursorStyles[S.CursorStyleIdx] end, function() S.CursorStyleIdx = (S.CursorStyleIdx % #CFG.CursorStyles) + 1; if S.Cursor then rebuildCursor() end end)
+	addToggle(pCam, "Вращение курсора", "CursorSpin", function(on) if not on then CursorHolder.Rotation = 0 end end, false)
+	addToggle(pCam, "Динамика курсора", "CursorDynamic", nil, false)
+	addToggle(pCam, "Курсор по центру", "CursorCenter", nil, false)
+	addSlider(pCam, "Размер курсора", 14, 46, S.CursorSize, "%.0f px", function(v) S.CursorSize = math.floor(v + 0.5); if S.Cursor then rebuildCursor() end end)
+	addSlider(pCam, "FOV Камеры", 50, 120, S.FOV, "%.0f", function(v) S.FOV = math.floor(v + 0.5); local c = getCam(); if c then c.FieldOfView = S.FOV end end)
+	addToggle(pCam, "Динамический FOV", "SprintFOV")
+	addToggle(pCam, "Растяг экрана", "Stretch", function() updateStretchBind() end)
+	addSlider(pCam, "Сила растяга", 0.55, 1.00, S.StretchVal, "%.2f", function(v) S.StretchVal = v end)
+	addToggle(pCam, "Motion Blur", "MotionBlur", function(on) kill("Blur"); if on then local bl = Instance.new("BlurEffect", Lighting); bl.Size = 0; Obj.Blur = bl end end)
+
+	-- PRESETS & CONFIG
+	local pPres = createTab("Presets")
+	local function resetVisuals()
+		local keep = { TopHUD = true, CompactHUD = true, WaveGraph = true, CursorSpin = true, CursorDynamic = true, CursorCenter = true, StartupSFX = true, ClickSFX = true, AntiAFK = true }
+		for k, _ in pairs(UI.ToggleRefs) do if not keep[k] and S[k] == true then setToggle(k, false) end end
+		S.SkyIdx = 1; FX.applyLighting(); refreshCycleLabels(); refreshArrayList()
+	end
+
+	addAction(pPres, "Shitaro MM2 Glow", "Tool Chams + Искры тела + Звуки + Пиксели", Color3.fromRGB(28, 22, 54), function()
+		resetVisuals(); S.ThemeIdx, S.JumpStyleIdx, S.SkyIdx = 2, 1, 2
+		recolorAll(getCol()); FX.applyLighting()
+		setToggle("SelfChams", true); setToggle("BodySparks", true); setToggle("MM2_ToolChams", true)
+		setToggle("MM2_DualKnife", true); setToggle("MM2_ShootBtn", true); setToggle("MM2_ShootSFX", true)
+		setToggle("MM2_KillSFX", true); setToggle("MM2_PixelDeath", true); setToggle("MM2_Hitmarker", true)
+		setToggle("MM2_GunTracer", true); setToggle("MM2_ImpactFX", true); setToggle("JumpVFX", true)
+		refreshCycleLabels(); refreshArrayList(); notify("VEXONA Preset", "Сет: Shitaro MM2 Glow")
+	end)
+
+	addAction(pPres, "Yandero Full", "Точно как в видосе: Вихрь + Hat + Горизонт", Color3.fromRGB(18, 38, 62), function()
+		resetVisuals(); S.ThemeIdx, S.PetStyleIdx, S.JumpStyleIdx, S.SkyIdx = 1, 1, 1, 2
+		recolorAll(getCol()); FX.applyLighting()
+		setToggle("YanderoVortex", true); setToggle("ChinaHat", true); setToggle("SelfChams", true); setToggle("CloudAura", true)
+		setToggle("Pet", true); setToggle("Constellations", true); setToggle("Snow", true); setToggle("JumpVFX", true); setToggle("JumpArc", true)
+		refreshCycleLabels(); refreshArrayList(); notify("VEXONA Preset", "Сет: Yandero Full")
+	end)
+
+	addAction(pPres, "Void Singularity", "Черная Дыра + Затмение + Метеоры + Молния", Color3.fromRGB(32, 18, 56), function()
+		resetVisuals(); S.ThemeIdx, S.JumpStyleIdx, S.SkyIdx = 2, 2, 12
+		recolorAll(getCol()); FX.applyLighting()
+		setToggle("BlackHole", true); setToggle("SkyEclipse", true); setToggle("Meteors", true); setToggle("Aurora", true)
+		setToggle("JumpVFX", true); setToggle("AnimLean", true); setToggle("Ghosts", true)
+		refreshCycleLabels(); refreshArrayList(); notify("VEXONA Preset", "Сет: Void Singularity")
+	end)
+
+	addAction(pPres, "Kitsune Spirit", "5 Хвостов + Гримуар + Сакура + Сияние", Color3.fromRGB(56, 22, 46), function()
+		resetVisuals(); S.ThemeIdx, S.JumpStyleIdx, S.SkyIdx = 5, 9, 5
+		recolorAll(getCol()); FX.applyLighting()
+		setToggle("KitsuneTails", true); setToggle("Grimoire", true); setToggle("Aurora", true); setToggle("JumpVFX", true); setToggle("AnimHoverBob", true)
+		refreshCycleLabels(); refreshArrayList(); notify("VEXONA Preset", "Сет: Kitsune Spirit")
+	end)
+
+	addAction(pPres, "Mecha Cyber", "6 Турбин + Глитч-Прыжок + Наклон + Сальто", Color3.fromRGB(16, 38, 48), function()
+		resetVisuals(); S.ThemeIdx, S.JumpStyleIdx, S.SkyIdx = 8, 4, 3
+		recolorAll(getCol()); FX.applyLighting()
+		setToggle("MechaPods", true); setToggle("JumpVFX", true); setToggle("AnimLean", true); setToggle("AnimJumpFlip", true); setToggle("Footprints", true)
+		refreshCycleLabels(); refreshArrayList(); notify("VEXONA Preset", "Сет: Mecha Cyber")
+	end)
+
+	addAction(pPres, "Сохранить конфиг", "Запомнить настройки в Delta", Color3.fromRGB(20, 44, 36), function()
+		local ok = pcall(function() if writefile then writefile(CFG.CONFIG_FILE, HttpService:JSONEncode(S)) else error("no") end end)
+		notify("VEXONA Config", ok and "Конфиг сохранен!" or "Сохранение не поддерживается")
+	end)
+
+	addAction(pPres, "Загрузить конфиг", "Восстановить сохраненный сет", Color3.fromRGB(24, 36, 52), function()
+		local ok = pcall(function()
+			if readfile and isfile and isfile(CFG.CONFIG_FILE) then
+				local dec = HttpService:JSONDecode(readfile(CFG.CONFIG_FILE))
+				for k, v in pairs(dec) do if k ~= "Unloaded" and S[k] ~= nil then S[k] = v end end
+				recolorAll(getCol()); FX.applyLighting(); applyHudPos(); applyCursorState(); updateStretchBind()
+				for k, _ in pairs(UI.ToggleRefs) do setToggle(k, S[k]) end; refreshCycleLabels(); refreshArrayList()
+			else error("no") end
+		end)
+		notify("VEXONA Config", ok and "Конфиг загружен!" or "Конфиг не найден")
+	end)
+
+	addAction(pPres, "Сбросить все", "Отключить все визуалы", Color3.fromRGB(62, 24, 34), function() resetVisuals(); notify("VEXONA", "Все визуалы отключены") end)
+
+	local pHud = createTab("HUD / Theme")
+	addToggle(pHud, "Верхний HUD", "TopHUD", function(on) HudBox.Visible = on end, false)
+	addCycle(pHud, "Позиция HUD", function() return CFG.HudPos[S.HudPosIdx] end, function() S.HudPosIdx = (S.HudPosIdx % #CFG.HudPos) + 1; applyHudPos() end)
+	addToggle(pHud, "Компакт HUD", "CompactHUD", function(on) HudR2.Visible = not on end, false)
+	addToggle(pHud, "Волна скорости", "WaveGraph", function(on) WaveBox.Visible = on end, false)
+	addToggle(pHud, "Список модулей", "ArrayList", function() refreshArrayList() end, false)
+	addToggle(pHud, "Спидометр (BPS)", "SpeedBar", function(on) SpeedPill.Visible = on end, false)
+	addToggle(pHud, "Звук запуска", "StartupSFX", nil, false)
+	addToggle(pHud, "Звуки UI/Прыжка", "ClickSFX", nil, false)
+	addCycle(pHud, "Палитра VEXONA", function() return CFG.Themes[S.ThemeIdx][1] end, function()
+		S.ThemeIdx = (S.ThemeIdx % #CFG.Themes) + 1; local c = getCol(); recolorAll(c); if S.SelfChams then FX.chams(c) end; if S.ArrayList then refreshArrayList() end
+	end)
+	addToggle(pHud, "RGB Перелив", "RGB")
+	addAction(pHud, "Выгрузить VEXONA", "Полностью удалить скрипт", Color3.fromRGB(92, 24, 38), function()
+		S.Unloaded = true; pcall(function() RunService:UnbindFromRenderStep("VexonaStretchRes") end); restoreNativeCursors()
+		if stateConn then stateConn:Disconnect() end; if childAddConn then childAddConn:Disconnect() end
+		if childRemConn then childRemConn:Disconnect() end; if toolActConn then toolActConn:Disconnect() end
+		for _, c in ipairs(Conns) do pcall(function() c:Disconnect() end) end
+		for _, dc in ipairs(Obj.DeathConns) do pcall(function() dc:Disconnect() end) end
+		FX.unKorblox(); FX.unHeadless(); FX.unChams(); FX.restoreToolChams(); FX.clearDualKnife(); FX.clearHandFx(); FX.clearGunFx(); FX.clearCoins(); kill("BodySparks")
+		kill("Outline"); kill("NeonEyes"); kill("WireHorns"); kill("EnergyScythe"); kill("Blur")
+		FX.clearSky(); Lighting.GlobalShadows = OrigL.GlobalShadows; LP.CameraMaxZoomDistance = OrigL.MaxZoom
+		local c = getCam(); if c then c.FieldOfView = OrigL.FOV end; VFolder:Destroy(); Gui:Destroy()
+	end)
+
+	selectTab("3D Models")
+
+	-- ==========================================
+	-- 4. MAIN RENDER LOOP (60 FPS OPTIMIZED)
+	-- ==========================================
+	local fpsC, hudT, rgbT, arcT, curScanT, waveT = 0, tick(), 0, 0, 0, 0
+	local hbRate, dynSpread, curFov = 60, 0, S.FOV
+	local lastCamLook = Cam.CFrame.LookVector
+
+	addConn(RunService.Heartbeat:Connect(function(dt) if dt > 0 then hbRate = hbRate * 0.9 + math.min(1 / dt, 60) * 0.1 end end))
+
+	addConn(RunService.RenderStepped:Connect(function(dt)
+		if S.Unloaded then return end
+		local now, col, c = tick(), getCol(tick()), getCam()
+		local ch = LP.Character
+		local r = ch and ch:FindFirstChild("HumanoidRootPart")
+		local hd = ch and ch:FindFirstChild("Head")
+		local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+		local speed = r and Vector3.new(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude or 0
+
+		if c then
+			local targetFov = S.FOV + ((S.SprintFOV and speed > 10) and 6 or 0)
+			if S.SprintFOV then curFov = curFov + (targetFov - curFov) * math.clamp(dt * 8, 0, 1); c.FieldOfView = curFov
+			elseif S.FOV ~= OrigL.FOV and math.abs(c.FieldOfView - S.FOV) > 0.5 then c.FieldOfView = S.FOV; curFov = S.FOV end
+		end
+
+		if S.MotionBlur and Obj.Blur and c then local look = c.CFrame.LookVector; Obj.Blur.Size = math.clamp((look - lastCamLook).Magnitude * 42, 0, 14); lastCamLook = look end
+
+		if S.Cursor then
+			if now - curScanT >= 0.35 then curScanT = now; suppressNativeCursors()
+			else pcall(function() UIS.MouseIconEnabled = false end); pcall(function() if Mouse.Icon ~= "rbxassetid://0" then Mouse.Icon = "rbxassetid://0" end end) end
+			if S.CursorCenter or (UIS.MouseBehavior == Enum.MouseBehavior.LockCenter) then CursorHolder.Position = UDim2.new(0.5, 0, 0.5, 0)
+			else local ml = UIS:GetMouseLocation(); CursorHolder.Position = UDim2.new(0, ml.X, 0, ml.Y) end
+			if S.CursorSpin then CursorHolder.Rotation = (now * 70) % 360 end
+			if S.CursorDynamic and #UI.DynBars > 0 then
+				local tsp = (inAir and 7) or (speed > 8 and 4) or 0
+				dynSpread = dynSpread + (tsp - dynSpread) * math.clamp(dt * 12, 0, 1)
+				for _, db in ipairs(UI.DynBars) do db.F.Position = UDim2.new(0.5, db.BX + db.DX * dynSpread, 0.5, db.BY + db.DY * dynSpread) end
+			end
+		end
+
+		if S.WaveGraph and (now - waveT >= 0.08) then
+			waveT = now; table.remove(waveHistory, 1); table.insert(waveHistory, math.clamp(speed / 24 + (inAir and 0.25 or 0), 0, 1))
+			for i = 1, 25 do UI.WaveBars[i].Size = UDim2.new(0, 4, 0, math.max(2, math.floor(2 + waveHistory[i] * 22))); UI.WaveBars[i].BackgroundColor3 = col end
+		end
+
+		if S.RGB and (now - rgbT >= 0.08) then
+			rgbT = now; recolorAll(col)
+			if S.SelfChams then for p, v in pairs(Obj.OrigChar) do if p and p.Parent and v[3] < 0.95 then p.Color = col end end end
+		end
+
+		fpsC = fpsC + 1
+		if now - hudT >= 0.25 then
+			local fps = math.floor(fpsC / (now - hudT) + 0.5); fpsC, hudT = 0, now
+			local x, y, z = 0, 0, 0; if r then x, y, z = math.floor(r.Position.X), math.floor(r.Position.Y), math.floor(r.Position.Z) end
+			if S.SpeedBar then SpeedTxt.Text = string.format("%.1f BPS", speed) end
+			if S.TopHUD then
+				local ping = 0; pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
+				local hx = col:ToHex()
+				HudT1.Text = string.format("<font color='#%s'>VEXONA</font>  <font color='#555870'>|</font>  %s  <font color='#555870'>|</font>  %d FPS  <font color='#555870'>|</font>  %d ms  <font color='#555870'>|</font>  %s", hx, LP.Name, fps, ping, os.date("%H:%M:%S"))
+				if not S.CompactHUD then HudT2.Text = string.format("x %d y %d z %d  <font color='#555870'>|</font>  <font color='#%s'>TPS</font> %.1f  <font color='#555870'>|</font>  %.1f BPS", x, y, z, hx, hbRate, speed) end
+			end
+			scanCoins()
+		end
+
+		-- Animate Jump VFX
+		for i = #Obj.JumpAnims, 1, -1 do
+			local jf = Obj.JumpAnims[i]; local a = (now - jf.T) / jf.Dur
+			if a >= 1 then if jf.F and jf.F.Parent then jf.F:Destroy() end; table.remove(Obj.JumpAnims, i)
+			else
+				local ease = 1 - (1 - a) * (1 - a)
+				if jf.Kind == "Ring" then jf.Ring:SetRadius(jf.R0 + (jf.R1 - jf.R0) * ease); jf.Ring:SetTransparency(0.06 + a * 0.94); jf.Ring:SetColor(col)
+				elseif jf.Kind == "PortalRing" then
+					jf.Ring:SetRadius(jf.R0 + (jf.R1 - jf.R0) * ease); jf.Ring.P.CFrame = CFrame.new(jf.Pos + Vector3.new(0, ease * jf.H, 0))
+					jf.Ring:SetTransparency(0.05 + a * 0.95); jf.Ring:SetColor(col)
+				elseif jf.Kind == "Helix" then
+					for k, stO in ipairs(jf.Strands) do
+						local ang = (k - 1) * math.pi + (now - jf.T) * 11
+						local rad = 1.6 * (1 - a * 0.4)
+						stO.P.CFrame = CFrame.new(jf.Pos + Vector3.new(math.cos(ang) * rad, ease * 6.2, math.sin(ang) * rad))
+						stO.P.Color = col; stO.T.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+					end
+				elseif jf.Kind == "Penta" then
+					jf.Penta:SetRadius(jf.R0 + (jf.R1 - jf.R0) * ease); jf.Penta:SetCFrame(CFrame.new(jf.Pos) * CFrame.Angles(0, (now - jf.T) * 1.9, 0))
+					jf.Penta:SetTransparency(0.05 + a * 0.95); if not jf.Blood then jf.Penta:SetColor(col) end
+				elseif jf.Kind == "Mandala" then
+					jf.Hex:SetRadius(jf.R0 + (jf.R1 - jf.R0) * ease); jf.Hex:SetCFrame(CFrame.new(jf.Pos) * CFrame.Angles(0, (now - jf.T) * 1.6, 0))
+					jf.Hex:SetTransparency(0.05 + a * 0.95); jf.Hex:SetColor(col)
+				elseif jf.Kind == "Rune" then
+					local s = 1.8 + (jf.MaxS - 1.8) * ease; jf.P.Size = Vector3.new(s, 0.04, s)
+					jf.P.CFrame = CFrame.new(jf.P.Position) * CFrame.Angles(0, (now - jf.T) * jf.Spin, 0)
+					jf.Img.ImageTransparency = 0.14 + a * 0.86; jf.Img.ImageColor3 = col
+				end
+			end
+		end
+
+		if S.MM2_KnifeOrbit and Obj.MM2_KnifeOrbitRing and Obj.MM2_KnifeHandle and Obj.MM2_KnifeHandle.Parent then
+			Obj.MM2_KnifeOrbitRing.P.CFrame = CFrame.new(Obj.MM2_KnifeHandle.Position) * CFrame.Angles(now * 2.2, now * 3.1, 0.4); Obj.MM2_KnifeOrbitRing:SetColor(col)
+		end
+
+		if not r or not hd or not hm then return end
+		local tr = ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso") or r
+
+		if S.JumpArc and inAir and (now - arcT >= 0.05) then
+			arcT = now
+			local dot = mkPart(Vector3.new(0.22, 0.22, 0.22), Enum.Material.Neon, 0.05, VFolder)
+			dot.Shape, dot.Color, dot.CFrame = Enum.PartType.Ball, col:Lerp(Color3.new(1, 1, 1), 0.4), CFrame.new(r.Position - Vector3.new(0, 1.35, 0))
+			local tw = TweenService:Create(dot, TweenInfo.new(0.65), { Transparency = 1, Size = Vector3.new(0.04, 0.04, 0.04) })
+			tw:Play(); tw.Completed:Connect(function() if dot and dot.Parent then dot:Destroy() end end)
+		end
+
+		if S.Footprints and not inAir and speed > 4 then FX.spawnFootprint(r, hm, col) end
+		if S.Ghosts and speed > 6 then FX.spawnGhost(ch, col) end
+		if S.CloudAura and Obj.CloudAura then Obj.CloudAura.P.CFrame = r.CFrame; Obj.CloudAura.E.Color = ColorSequence.new(col, Color3.new(1, 1, 1)) end
+		if S.BodySparks and Obj.BodySparks then Obj.BodySparks.P.CFrame = r.CFrame; Obj.BodySparks.E.Color = ColorSequence.new(col, Color3.new(1, 1, 1)) end
+
+		-- === 14 DISTINCT 3D MODELS ANIMATIONS ===
+		if S.YanderoVortex and Obj.YanderoVortex then
+			for i, stO in ipairs(Obj.YanderoVortex.Strands) do
+				local ph = (now * 0.72 + (i - 1) / 3) % 1
+				local ang = ph * 12.56 + (i * 2.094)
+				local rad = 1.45 - ph * 0.4 + math.sin(ph * math.pi) * 0.35
+				local y = -2.3 + ph * 4.5
+				stO.P.CFrame = CFrame.new(r.Position + Vector3.new(math.cos(ang) * rad, y, math.sin(ang) * rad))
+				stO.P.Color = col:Lerp(Color3.new(1, 1, 1), 0.5)
+				stO.T.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+				stO.E.Color = ColorSequence.new(col)
+			end
+		end
+
+		if S.AngelWings and Obj.AngelWings then
+			local w, fl = Obj.AngelWings, math.sin(now * 2.3) * 0.24
+			w.L.P.CFrame = tr.CFrame * CFrame.new(-0.22, 0.35, 0.62) * CFrame.Angles(0, -0.32 - fl, 0)
+			w.R.P.CFrame = tr.CFrame * CFrame.new( 0.22, 0.35, 0.62) * CFrame.Angles(0,  0.32 + fl, 0)
+			w.L:Animate(now, col); w.R:Animate(now, col)
+		end
+
+		if S.DemonWings and Obj.DemonWings then
+			local fl = math.sin(now * 2.7) * 0.26
+			for _, side in ipairs({ Obj.DemonWings.L, Obj.DemonWings.R }) do
+				local sd = side.Sd
+				local base = tr.CFrame * CFrame.new(sd * 0.32, 0.45, 0.65) * CFrame.Angles(0, sd * (-0.38 - fl), 0)
+				for _, rb in ipairs(side.Ribs) do
+					local cf = base * CFrame.Angles(0, 0, sd * rb.Spec.angZ) * CFrame.new(sd * (rb.Spec.len * 0.5), rb.Spec.y, 0.15)
+					rb.Bone.CFrame = cf * CFrame.Angles(0, math.rad(90), 0)
+					rb.Tip.CFrame = cf * CFrame.new(sd * (rb.Spec.len * 0.52), 0.05, 0) * CFrame.Angles(0, 0, -sd * math.rad(90)); rb.Tip.Color = col
+					rb.Mem.CFrame = cf * CFrame.new(0, -0.4, 0.05) * CFrame.Angles(0, math.rad(90), 0); rb.Mem.Color = col:Lerp(Color3.fromRGB(14, 8, 18), 0.45)
+				end
+			end
+		end
+
+		if S.MechaPods and Obj.MechaPods then
+			local mp, tilt = Obj.MechaPods, math.clamp(speed / 16, 0, 1) * 0.55 + (inAir and 0.35 or 0)
+			mp.Core.P.CFrame = tr.CFrame * CFrame.new(0, 0.3, 0.72) * CFrame.Angles(math.pi / 2, 0, now * 2.4); mp.Core:SetColor(col)
+			for _, pd in ipairs(mp.Pods) do
+				local bob = math.sin(now * 3.5 + pd.Idx) * 0.08
+				local pcf = tr.CFrame * CFrame.new(pd.Sd * (0.95 + pd.Idx * 0.42), 0.9 - (pd.Idx - 1) * 0.45 + bob, 0.95 + pd.Idx * 0.12) * CFrame.Angles(-0.25 - tilt, pd.Sd * -0.25, pd.Sd * (0.28 - pd.Idx * 0.12))
+				pd.Body.CFrame = pcf
+				pd.Vent.CFrame = pcf * CFrame.new(0, 0, pd.Body.Size.Z * 0.5 + 0.06); pd.Vent.Color = col
+				pd.E.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+				pd.E.Rate = speed > 4 and 28 or 10
+			end
+		end
+
+		if S.BlackHole and Obj.BlackHole then
+			local bh = Obj.BlackHole
+			local bcf = tr.CFrame * CFrame.new(0, 0.85, 2.2)
+			bh.Void.CFrame = bcf
+			bh.Lens.P.CFrame = bcf * CFrame.Angles(math.pi / 2, 0, now * 1.4); bh.Lens:SetColor(col)
+			bh.D1.P.CFrame = bcf * CFrame.Angles(0.35, now * 2.2, 0.2); bh.D1:SetColor(col)
+			bh.D2.P.CFrame = bcf * CFrame.Angles(0.35, -now * 2.8, 0.2); bh.D2:SetColor(col:Lerp(Color3.new(1, 1, 1), 0.45))
+			bh.E.Color = ColorSequence.new(col, Color3.new(1, 1, 1))
+		end
+
+		if S.KitsuneTails and Obj.KitsuneTails then
+			local kt = Obj.KitsuneTails
+			kt.Root.CFrame = tr.CFrame * CFrame.new(0, -0.45, 0.55)
+			local cs, gs = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.55), col), ColorSequence.new(col)
+			for i, tl in ipairs(kt.Tails) do
+				local sway = math.sin(now * 2.4 + i * 0.7)
+				tl.A1.Position = tl.BaseEnd + Vector3.new(sway * 0.45, math.cos(now * 2.0 + i) * 0.25, 0)
+				tl.B.Color, tl.G.Color = cs, gs
+			end
+		end
+
+		if S.Orrery and Obj.Orrery then
+			local orr = Obj.Orrery
+			local base = tr.CFrame * CFrame.new(0, 0.75, 1.85)
+			orr.Sun.CFrame = base; orr.Sun.Color = Color3.fromRGB(255, 230, 140)
+			for i, pl in ipairs(orr.Planets) do
+				local ocf = base * CFrame.Angles(math.pi / 2 + pl.Def.tilt, 0, i * 0.7)
+				pl.Orbit.P.CFrame = ocf; pl.Orbit:SetColor(col)
+				local a = now * pl.Def.spd + i * 1.5
+				local pcf = ocf * CFrame.new(math.cos(a) * pl.Def.r, 0, math.sin(a) * pl.Def.r)
+				pl.Planet.CFrame = pcf
+				if pl.PRing then pl.PRing.P.CFrame = pcf * CFrame.Angles(0.4, now * 2, 0) end
+			end
+		end
+
+		if S.SwordOrbit and Obj.SwordOrbit then
+			local rad = inAir and 3.4 or 2.65
+			for i, sw in ipairs(Obj.SwordOrbit.List) do
+				local a = now * 1.9 + (i / 6) * 6.28318
+				local scf = CFrame.new(r.Position + Vector3.new(math.cos(a) * rad, math.sin(now * 2.5 + i) * 0.35, math.sin(a) * rad)) * CFrame.Angles(0, -a, math.rad(inAir and 15 or 0))
+				sw.Blade.CFrame = scf; sw.Blade.Color = col:Lerp(Color3.new(1, 1, 1), 0.35)
+				sw.Guard.CFrame = scf * CFrame.new(0, -1.15, 0); sw.Hilt.CFrame = scf * CFrame.new(0, -1.48, 0)
+			end
+		end
+
+		if S.Grimoire and Obj.Grimoire then
+			local gr = Obj.Grimoire
+			local target = (r.CFrame * CFrame.new(2.15, 1.05 + math.sin(now * 2.4) * 0.22, -0.45)).Position
+			gr.Pos = gr.Pos:Lerp(target, math.clamp(dt * 6, 0, 1))
+			local bcf = CFrame.lookAt(gr.Pos, gr.Pos + r.CFrame.LookVector) * CFrame.Angles(0.32, -0.35, 0)
+			gr.Spine.CFrame = bcf
+			gr.CovL.CFrame = bcf * CFrame.new(-0.36, 0.04, 0) * CFrame.Angles(0, 0, -0.22)
+			gr.CovR.CFrame = bcf * CFrame.new( 0.36, 0.04, 0) * CFrame.Angles(0, 0,  0.22)
+			gr.PgL.CFrame  = bcf * CFrame.new(-0.34, 0.08, 0) * CFrame.Angles(0, 0, -0.20); gr.PgL.Color = col:Lerp(Color3.new(1, 1, 1), 0.55)
+			gr.PgR.CFrame  = bcf * CFrame.new( 0.34, 0.08, 0) * CFrame.Angles(0, 0,  0.20); gr.PgR.Color = col:Lerp(Color3.new(1, 1, 1), 0.55)
+			local flipAng = -0.2 - ((now * 1.1) % 1) * (math.pi - 0.4)
+			gr.Flip.CFrame = bcf * CFrame.new(0, 0.08, 0) * CFrame.Angles(0, 0, flipAng) * CFrame.new(0.32, 0, 0); gr.Flip.Color = Color3.new(1, 1, 1)
+			gr.Ring.P.CFrame = CFrame.new(gr.Pos - Vector3.new(0, 0.42, 0)) * CFrame.Angles(0, now * 1.2, 0); gr.Ring:SetColor(col)
+		end
+
+		if S.TwinDragons and Obj.TwinDragons then
+			for i, d in ipairs(Obj.TwinDragons.List) do
+				local ph = (i - 1) * math.pi; local a = now * 2.6 + ph; local rad = 2.65 + math.sin(now * 1.8 + ph) * 0.55
+				local pos = r.Position + Vector3.new(math.cos(a) * rad, math.sin(now * 2.2 + ph) * 1.45 + 0.2, math.sin(a) * rad)
+				local nxt = r.Position + Vector3.new(math.cos(a + 0.25) * rad, math.sin(now * 2.2 + 0.25 + ph) * 1.45 + 0.2, math.sin(a + 0.25) * rad)
+				d.P.CFrame = CFrame.lookAt(pos, nxt); d.P.Color = col:Lerp(Color3.new(1, 1, 1), 0.5); d.T.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+			end
+		end
+
+		if S.ChinaHat and Obj.ChinaHat then
+			local chO = Obj.ChinaHat; local hp = hd.Position + Vector3.new(0, 1.10 + math.sin(now * 2.4) * 0.04, 0); local rot = CFrame.Angles(0, now * 0.75, 0)
+			chO.Cone.CFrame = CFrame.new(hp) * rot; chO.Cone.Color = col:Lerp(Color3.new(1, 1, 1), 0.45); chO.Inner.CFrame = CFrame.new(hp - Vector3.new(0, 0.05, 0)) * rot
+			chO.Rim.P.CFrame = CFrame.new(hp - Vector3.new(0, 0.42, 0)); chO.Rim:SetColor(col); chO.Aura.P.CFrame = CFrame.new(hp - Vector3.new(0, 0.42, 0)) * CFrame.Angles(0.08, now * 1.3, 0); chO.Aura:SetColor(col)
+		end
+
+		if S.HoloCrown and Obj.HoloCrown then
+			local cf = CFrame.new(hd.Position + Vector3.new(0, 1.05 + math.sin(now * 2.8) * 0.06, 0)) * CFrame.Angles(0, now * 1.1, 0)
+			Obj.HoloCrown.WF.P.CFrame, Obj.HoloCrown.Ring.P.CFrame = cf, cf; Obj.HoloCrown.WF:SetColor(col); Obj.HoloCrown.Ring:SetColor(col)
+		end
+
+		if S.Saturn3D and Obj.Saturn3D then
+			local sat = Obj.Saturn3D
+			local cf1, cf2 = CFrame.new(r.Position) * CFrame.Angles(0.55, now * 1.3, 0.35), CFrame.new(r.Position) * CFrame.Angles(-0.55, -now * 1.3, -0.35)
+			sat.R1.P.CFrame, sat.R2.P.CFrame = cf1, cf2; sat.R1:SetColor(col); sat.R2:SetColor(col:Lerp(Color3.new(1, 1, 1), 0.35))
+			sat.M1.CFrame = cf1 * CFrame.new(math.cos(now * 2.6) * 2.9, 0, math.sin(now * 2.6) * 2.9); sat.M1.Color = Color3.new(1, 1, 1)
+			sat.M2.CFrame = cf2 * CFrame.new(math.cos(-now * 2.2) * 3.15, 0, math.sin(-now * 2.2) * 3.15); sat.M2.Color = col
+		end
+
+		if S.FeetAura and Obj.FeetAura then
+			local fa, basePos, spd, rad = Obj.FeetAura, r.Position - Vector3.new(0, feetOff(hm, r) - 0.08, 0), S.FeetSpeed, S.FeetSize
+			if fa.Style == 1 then fa.Penta:SetCFrame(CFrame.new(basePos) * CFrame.Angles(0, now * 0.75 * spd, 0)); fa.Penta:SetColor(col)
+			elseif fa.Style == 2 then fa.R1.P.CFrame = CFrame.new(basePos); fa.R2.P.CFrame = CFrame.new(basePos + Vector3.new(0, 0.03, 0)); fa.R1:SetColor(col); fa.R2:SetColor(col:Lerp(Color3.new(1, 1, 1), 0.35))
+			elseif fa.Style == 3 then
+				fa.R1.P.CFrame = CFrame.new(basePos); fa.R1:SetRadius(rad * (0.95 + math.sin(now * 2.8 * spd) * 0.08)); fa.R1:SetColor(col)
+				fa.R2.P.CFrame = CFrame.new(basePos); fa.R2:SetRadius(rad * (0.62 + math.cos(now * 2.8 * spd) * 0.08)); fa.R2:SetColor(col)
+				fa.R3.P.CFrame = CFrame.new(basePos); fa.R3:SetRadius(rad * 1.18); fa.R3:SetColor(col); fa.R3:SetTransparency(0.45 + math.sin(now * 3 * spd) * 0.25)
+			elseif fa.Style == 4 then fa.Plate.CFrame = CFrame.new(basePos) * CFrame.Angles(0, now * 0.9 * spd, 0); fa.Img.ImageColor3 = col; fa.R1.P.CFrame = CFrame.new(basePos); fa.R1:SetColor(col)
+			elseif fa.Style == 5 then
+				fa.R1.P.CFrame = CFrame.new(basePos); fa.R1:SetColor(col); fa.R2.P.CFrame = CFrame.new(basePos); fa.R2:SetColor(col)
+				fa.Lines[1].CFrame = CFrame.new(basePos) * CFrame.Angles(0, now * 1.2 * spd, 0); fa.Lines[1].Color = col
+				fa.Lines[2].CFrame = CFrame.new(basePos) * CFrame.Angles(0, now * 1.2 * spd + math.pi / 2, 0); fa.Lines[2].Color = col
+			elseif fa.Style == 6 then
+				fa.R1.P.CFrame = CFrame.new(basePos); fa.R1:SetColor(col)
+				for i, o in ipairs(fa.Orbs) do local ang = now * 1.8 * spd + (i / #fa.Orbs) * 6.28318; o.P.CFrame = CFrame.new(basePos + Vector3.new(math.cos(ang) * rad, 0.1, math.sin(ang) * rad)); o.P.Color = col:Lerp(Color3.new(1, 1, 1), 0.35); o.T.Color = ColorSequence.new(col, Color3.new(1, 1, 1)) end
+			elseif fa.Style == 7 then
+				for i, w in ipairs(fa.Wisps) do local ang = now * 3.0 * spd + (i / #fa.Wisps) * 6.28318; local vr = rad * (0.7 + math.sin(now * 2.5 + i) * 0.28); w.P.CFrame = CFrame.new(basePos + Vector3.new(math.cos(ang) * vr, 0.15 + math.abs(math.sin(now * 2 + i)) * 0.75, math.sin(ang) * vr)); w.P.Color = col; w.T.Color = ColorSequence.new(col, Color3.new(1, 1, 1)) end
+			end
+		end
+
+		if S.Pet and Obj.Pet then
+			local pet = Obj.Pet; local target = (r.CFrame * CFrame.new(-2.15, 1.35 + math.sin(now * 2.8) * 0.32, 1.0)).Position
+			pet.Pos = pet.Pos:Lerp(target, math.clamp(dt * 6, 0, 1))
+			if pet.Style == 1 then local cf = CFrame.new(pet.Pos) * CFrame.Angles(math.sin(now * 1.2) * 0.25, now * 1.8, 0.15); pet.Oct.P.CFrame = cf; pet.Oct:SetColor(col); pet.Core.CFrame = cf; pet.Core.Color = col:Lerp(Color3.new(1, 1, 1), 0.55); pet.Trail.Color = ColorSequence.new(col, Color3.new(1, 1, 1))
+			elseif pet.Style == 2 then pet.Outer.P.CFrame = CFrame.new(pet.Pos) * CFrame.Angles(now * 1.2, now * 1.6, 0); pet.Outer:SetColor(col); pet.Inner.P.CFrame = CFrame.new(pet.Pos) * CFrame.Angles(-now * 2.1, -now * 1.4, 0.4); pet.Inner:SetColor(Color3.new(1, 1, 1)); pet.Trail.Color = ColorSequence.new(col, Color3.new(1, 1, 1))
+			elseif pet.Style == 3 then pet.Core.CFrame = CFrame.new(pet.Pos); pet.Core.Color = col:Lerp(Color3.new(1, 1, 1), 0.4); pet.Ring.P.CFrame = CFrame.new(pet.Pos) * CFrame.Angles(0.42, now * 2.2, 0.25); pet.Ring:SetColor(col); pet.Trail.Color = ColorSequence.new(col, Color3.new(1, 1, 1))
+			elseif pet.Style == 4 then local gcf = CFrame.lookAt(pet.Pos, pet.Pos + r.CFrame.LookVector); pet.Body.CFrame = gcf; pet.Body.Color = col:Lerp(Color3.new(1, 1, 1), 0.5); pet.E1.CFrame = gcf * CFrame.new(-0.14, 0.08, -0.33); pet.E2.CFrame = gcf * CFrame.new(0.14, 0.08, -0.33); pet.Trail.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+			elseif pet.Style == 5 then local acf = CFrame.lookAt(pet.Pos, pet.Pos + r.CFrame.LookVector); local fl = math.sin(now * 5.0) * 0.35; pet.Core.CFrame = acf; pet.Core.Color = Color3.new(1, 1, 1); pet.WL.P.CFrame = acf * CFrame.new(-0.12, 0.05, 0.16) * CFrame.Angles(0, -0.35 - fl, 0); pet.WL:Animate(now, col); pet.WR.P.CFrame = acf * CFrame.new(0.12, 0.05, 0.16) * CFrame.Angles(0, 0.35 + fl, 0); pet.WR:Animate(now, col); pet.Halo.P.CFrame = CFrame.new(pet.Pos + Vector3.new(0, 0.42, 0)); pet.Halo:SetColor(col); pet.Trail.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+			elseif pet.Style == 6 then
+				local t1, t2 = (r.CFrame * CFrame.new(2.0 + math.sin(now * 2.5) * 0.4, 1.4 + math.cos(now * 3) * 0.4, 1.0)).Position, (r.CFrame * CFrame.new(-2.0 - math.sin(now * 2.5) * 0.4, 1.4 - math.cos(now * 3) * 0.4, 1.0)).Position
+				pet.Pos = pet.Pos:Lerp(t1, math.clamp(dt * 7, 0, 1)); pet.Pos2 = pet.Pos2:Lerp(t2, math.clamp(dt * 7, 0, 1)); pet.W1.CFrame, pet.W2.CFrame = CFrame.new(pet.Pos), CFrame.new(pet.Pos2); pet.W1.Color, pet.W2.Color = col, col:Lerp(Color3.new(1, 1, 1), 0.45); pet.T1.Color = ColorSequence.new(col, Color3.new(1, 1, 1)); pet.T2.Color = ColorSequence.new(Color3.new(1, 1, 1), col)
+			end
+		end
+
+		if S.Swirl and Obj.Swirl then for i, o in ipairs(Obj.Swirl.O) do local an, rd = now * (2.8 + i * 0.45) + i * 2.094, 2.35 + math.sin(now * 2 + i) * 0.35; o.P.CFrame = CFrame.new(r.Position + Vector3.new(math.cos(an) * rd, math.sin(now * 2.4 + i * 2) * 1.5 - 0.4, math.sin(an) * rd)); o.P.Color = col; o.T.Color = ColorSequence.new(col, Color3.new(1, 1, 1)) end end
+		if S.Trail and Obj.Trail then Obj.Trail.P.CFrame = r.CFrame; Obj.Trail.T.Color = ColorSequence.new(col, Color3.new(1, 1, 1)) end
+		if S.StepSparks and Obj.StepSparks then Obj.StepSparks.P.CFrame = CFrame.new(r.Position - Vector3.new(0, feetOff(hm, r) - 0.14, 0)); Obj.StepSparks.E.Color = ColorSequence.new(col); Obj.StepSparks.E.Rate = speed > 3 and 20 or 0 end
+		if S.Snow and Obj.Snow then Obj.Snow.P.CFrame = CFrame.new(r.Position + Vector3.new(0, 18, 0)); Obj.Snow.E.Color = ColorSequence.new(Color3.new(1, 1, 1), col) end
+
+		-- Live Sky Animations
+		if S.Constellations and Obj.Const then
+			local base = r.Position
+			for _, cl in ipairs(Obj.Const.Clusters) do
+				local a = cl.Ang + now * cl.Speed
+				local center = Vector3.new(base.X + math.cos(a) * cl.Dist, base.Y + cl.H, base.Z + math.sin(a) * cl.Dist)
+				for _, stObj in ipairs(cl.Stars) do stObj.P.CFrame = CFrame.new(center + stObj.Off); stObj.P.Color = Color3.new(1, 1, 1) end
+				for _, bm in ipairs(cl.Beams) do bm.Color = ColorSequence.new(col) end
+			end
+		end
+		if S.Aurora and Obj.Aurora then
+			local base = r.Position
+			for i, rb in ipairs(Obj.Aurora.Ribbons) do
+				local a = rb.Ang + now * 0.04
+				local cPos = Vector3.new(base.X + math.cos(a) * rb.Dist, base.Y + rb.H + math.sin(now * 0.6 + i) * 5, base.Z + math.sin(a) * rb.Dist)
+				rb.P.CFrame = CFrame.lookAt(cPos, Vector3.new(base.X, cPos.Y, base.Z))
+				rb.B.CurveSize0 = 28 + math.sin(now * 0.9 + i) * 14
+				rb.B.CurveSize1 = -28 + math.cos(now * 0.8 + i) * 14
+				rb.B.Color = ColorSequence.new(col, col:Lerp(Color3.fromRGB(70, 255, 200), 0.5))
+			end
+		end
+		if S.SkyEclipse and Obj.SkyEclipse then
+			local ePos = r.Position + Vector3.new(0, 88, -145)
+			Obj.SkyEclipse.Disc.CFrame = CFrame.new(ePos)
+			Obj.SkyEclipse.Corona.P.CFrame = CFrame.lookAt(ePos, r.Position) * CFrame.Angles(math.pi / 2, 0, now * 0.35)
+			Obj.SkyEclipse.Corona:SetColor(col)
+		end
+		if S.Meteors then spawnMeteor(r.Position, col) end
+	end))
+
+	if S.StartupSFX then
+		playSound("rbxassetid://6026984224", 0.48, 1.05)
+		task.delay(0.14, function() if S.StartupSFX and not S.Unloaded then playSound("rbxassetid://4590662766", 0.32, 1.15) end end)
+	end
+
+	notify("VEXONA v9.0", "Загружено! Зайди в MM2 Style или Presets -> Shitaro Glow.")
+end, function(err)
+	warn("[VEXONA ERROR]: " .. tostring(err))
+	notify("VEXONA Error", tostring(err))
+end)
+-- END OF VEXONA v9.0
